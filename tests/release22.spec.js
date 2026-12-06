@@ -24,6 +24,7 @@ test('conference records deduplicate opposite team perspectives',async({page})=>
 test('real scoreboard fixture supports filters, pause, links and failure fallback',async({page})=>{
   let fail=false;await page.route('**/scoreboard?**',r=>fail?r.abort():r.fulfill({json:scoreboard}));
   await page.goto('/scores.html');await expect(page.locator('.live-score-card')).toHaveCount(scoreboard.events.length);
+  for(const width of [1366,768,390,320]){await page.setViewportSize({width,height:900});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();}
   await page.getByRole('button',{name:'Pause updates'}).click();await expect(page.getByRole('button',{name:'Resume updates'})).toBeVisible();
   await page.locator('#live-top25').check();const expected=scoreboard.events.filter(e=>e.competitions[0].competitors.some(c=>c.curatedRank?.current>=1&&c.curatedRank.current<=25)).length;await expect(page.locator('.live-score-card')).toHaveCount(expected);
   await page.locator('#live-top25').uncheck();fail=true;await page.getByRole('button',{name:'Refresh now'}).click();await expect(page.getByText(/displayed scores may be stale/)).toBeVisible();await expect(page.locator('.live-score-card')).toHaveCount(scoreboard.events.length);
@@ -33,5 +34,6 @@ test('team insights, physical roster fields and compact comparison fit',async({p
   await page.getByRole('tab',{name:'Rankings',exact:true}).click();await expect(page.getByRole('img',{name:/Season rankings/})).toBeVisible();
   await page.getByRole('tab',{name:'Roster',exact:true}).click();await expect(page.locator('#enhancedRoster th').filter({hasText:'Height'})).toBeVisible();
   await page.getByRole('tab',{name:'School information'}).click();await expect(page.getByText('6,525 (fall 2025)')).toBeVisible();
+  for(const width of [390,320]){await page.setViewportSize({width,height:844});for(const tab of await page.getByRole('tab').all()){await tab.click();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),await tab.textContent()).toBeTruthy();}}
   await page.setViewportSize({width:1366,height:768});await page.goto('/head-to-head.html?teams=150,153');await expect(page.locator('#comparisonMatrix')).toBeVisible();expect(await page.locator('#comparisonMatrix').evaluate(n=>n.getBoundingClientRect().top)).toBeLessThan(700);expect(errors).toEqual([]);
 });
