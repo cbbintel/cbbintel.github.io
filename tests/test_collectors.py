@@ -1,4 +1,5 @@
 import importlib.util
+import datetime
 import json
 from pathlib import Path
 import sys
@@ -11,6 +12,25 @@ from ranking_history import collect,read
 import cbbd_supplements
 
 class Collectors(unittest.TestCase):
+    def test_history_enrichment_bypasses_fresh_daily_cache_and_is_weekly(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);target=root/'cbbd-data.js'
+            now=datetime.datetime.now(datetime.timezone.utc).isoformat()
+            old={'year':2027,'updated':now,'recruits':[{'name':'Incoming'}],'recruitingTeams':[],'draft':[]}
+            target.write_text('window.DATA='+json.dumps(old)+';')
+            (root/'schedule-data.js').write_text('window.DATA='+json.dumps({'meta':{'season':2027}})+';')
+            with patch.dict('os.environ',{'CBBD_API_KEY':'test-only'}),patch.object(cbbd_supplements.requests,'get') as get:
+                get.return_value.ok=True
+                get.return_value.json.return_value=[{'name':'Roster','year':2026,'ranking':7,'stars':5,'committedTo':{'name':'Duke'}},{'name':'Future','year':2027},{'name':'Old','year':2001}]
+                cbbd_supplements.collect(root)
+                self.assertEqual(get.call_count,1)
+                self.assertEqual(get.call_args.kwargs['params'],{})
+                data=read(target);self.assertEqual([r['name'] for r in data['rosterRecruits']],['Roster'])
+                self.assertEqual(data['recruits'],old['recruits'])
+                cbbd_supplements.collect(root);self.assertEqual(get.call_count,1)
+                data['rosterRecruitsUpdated']='2020-01-01T00:00:00+00:00';target.write_text('window.DATA='+json.dumps(data)+';')
+                get.return_value.ok=False;get.return_value.status_code=429
+                cbbd_supplements.collect(root);self.assertEqual(read(target)['rosterRecruits'],data['rosterRecruits'])
     def test_history_keeps_real_points_and_default_composite(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder)
