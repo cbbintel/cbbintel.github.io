@@ -6,7 +6,7 @@ def main():
   stage=pathlib.Path(temp)
   for path in pathlib.Path(__file__).parent.iterdir():
    if path.suffix in ('.py','.csv'):shutil.copy2(path,stage/path.name)
-  for name in ['schedule-data.js','ranking-data.js','team-profiles.js']:
+  for name in ['schedule-data.js','ranking-data.js','team-profiles.js','player-data.js']:
    if (ROOT/name).exists():shutil.copy2(ROOT/name,stage/name)
   raw=(stage/'schedule-data.js').read_text(encoding='utf-8-sig');data=json.loads(raw[raw.index('=')+1:].strip().rstrip(';'))
   season=data['meta']['season'];(stage/'schedule-data.json').write_text(json.dumps(data),encoding='utf-8')
@@ -34,5 +34,6 @@ def main():
    except Exception as e:print(key+': retained prior dated source: '+str(e),flush=True)
   target.write_text('window.CBB_RANKINGS='+json.dumps(ranks)+';',encoding='utf-8')
   subprocess.run([sys.executable,'profiles.py','--season',str(season)],cwd=stage,check=True)
-  for name in ['schedule-data.js','ranking-data.js','team-profiles.js']:shutil.copy2(stage/name,ROOT/name)
+  subprocess.run([sys.executable,'player_stats.py','--root',str(stage)],cwd=stage,check=True)
+  for name in ['schedule-data.js','ranking-data.js','team-profiles.js','player-data.js']:shutil.copy2(stage/name,ROOT/name)
 if __name__=='__main__':main()
