@@ -58,7 +58,9 @@ test('tabs, columns, density, preferences, health and keyboard accessibility',as
   expect(results.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))).toEqual([]);
 });
 test('desktop, laptop and mobile fit; frozen team and header cells',async({page})=>{
-  await page.goto('/schedules.html');await page.selectOption('#team','top25');
+  await page.goto('/schedules.html');
+  if(process.env.CBB_SCREENSHOTS){for(const [name,width,height] of [['schedules-desktop',1440,1000],['schedules-mobile',390,844]]){await page.setViewportSize({width,height});await page.screenshot({path:require('node:path').join(process.env.CBB_SCREENSHOTS,name+'.png')});}await page.setViewportSize({width:1440,height:1000});}
+  await page.selectOption('#team','top25');
   for(const width of [1920,1440,1366,768,390,320]){
     await page.setViewportSize({width,height:1080});
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
@@ -82,7 +84,8 @@ test('shared navigation loads on all existing entry points',async({page})=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   for(const path of ['/index.html','/rankings.html','/head-to-head.html','/team.html?id=150','/player.html?id=5347090&team=150']){
     await page.goto(path);await expect(page.getByRole('navigation',{name:'Main navigation'})).toBeVisible();
-    await expect(page.locator('#cbb-navigation a')).toHaveCount(3);
+    await expect(page.locator('.cbb-global a')).toHaveCount(6);
+    await expect(page.locator('.brand-version')).toHaveText('2.1');
   }
   expect(errors).toEqual([]);
 });

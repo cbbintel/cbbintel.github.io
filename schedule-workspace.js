@@ -19,7 +19,8 @@
     moreFilters.setAttribute('aria-expanded',String(open));moreFilters.textContent=open?'Fewer filters':'More filters';
   };
   const tabs = [...document.querySelectorAll('[role=tab]')];
-  let active = tabs.some(t=>t.id==='tab-'+preferences.tab) ? preferences.tab : 'national';
+  const requested=location.hash.slice(1)||preferences.tab;
+  let active = tabs.some(t=>t.id==='tab-'+requested) ? requested : 'national';
   const hidden = {};
   for(const table of ['national','ledger']) hidden[table] = Array.isArray(preferences.columns?.[table]) ? preferences.columns[table].filter(Number.isInteger) : [];
   for(const id of ids) {
@@ -45,6 +46,7 @@
     document.getElementById('workspace-export').textContent=name==='ledger'?'Export ledger':'Export games';
     persist();
     fitTables();
+    document.dispatchEvent(new CustomEvent('cbb:tab',{detail:name}));
   }
   function fitTables() {
     document.querySelectorAll('[data-workspace-panel] .scroll').forEach(scroll=>{
@@ -68,6 +70,7 @@
       if(next!==undefined){event.preventDefault();selectTab(tabs[next].id.slice(4),true);}
     };
   });
+  window.addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(tabs.some(t=>t.id==='tab-'+id))selectTab(id);});
   density.onchange=()=>{document.querySelector('main').dataset.density=density.value;persist();};
   density.onchange();
   const dialogButtons = [['open-health','data-health'],['open-columns','column-dialog']];
