@@ -7,6 +7,7 @@
   field('schedule-from','From',null,'date');field('schedule-to','Through',null,'date');
   field('schedule-source','Rank source',CBBRanks.src.filter(([k])=>['kp','bt','bpi','em','massey','net','ap'].includes(k)));
   window.scheduleRank=g=>document.getElementById('schedule-source').value==='kp'?g[5]:CBBRanks.rank(g[2],document.getElementById('schedule-source').value);
+  window.scheduleTeamMatches=t=>!document.getElementById('schedule-conference').value||t.conf===document.getElementById('schedule-conference').value;
   const original=filtered;
   filtered=function(ignoreTeam=false){const period=document.getElementById('schedule-period').value,conf=document.getElementById('schedule-conference').value,from=document.getElementById('schedule-from').value,to=document.getElementById('schedule-to').value;return original(ignoreTeam).filter(g=>(!conf||conferenceOf(g[0])===conf)&&(!from||g[1]>=from)&&(!to||g[1]<=to)&&(!period||(period==='played')===/^[WL]\s+\d/.test(g[6])));};
   window.CBBScheduleFilterIds=['schedule-period','schedule-conference','schedule-from','schedule-to','schedule-source'];

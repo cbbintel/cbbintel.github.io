@@ -12,6 +12,7 @@ test('schedule source, played scope, shared link and ledger KPIs agree',async({p
   await page.goto('/schedules.html?schedule-period=played&schedule-conference=ACC&schedule-source=bt#strength');
   const result=await page.evaluate(()=>({rows:shown,expected:CBB_DATA.data.filter(g=>conferenceOf(g[0])==='ACC'&&CBBAnalytics.completed(g)),metrics:stats(shown),count:shown.filter(g=>{const rank=CBBRanks.rank(g[2],'bt');return Number.isFinite(rank)&&rank<=25;}).length}));
   expect(result.rows).toEqual(result.expected);expect(result.metrics[3]).toBe(result.count);
+  expect(await page.locator('#teamrows tr td:nth-child(3)').allTextContents()).toEqual(Array((await page.locator('#teamrows tr').count())).fill('ACC'));
   await expect(page.locator('#quick-metrics button').nth(1).locator('strong')).toHaveText(String(result.count));
   await page.getByRole('tab',{name:'Game ledger'}).click();await page.fill('#ledgerSearch','zz-no-match');await expect(page.locator('#quick-metrics button').first().locator('strong')).toHaveText('0');
   await page.getByRole('tab',{name:'Schedule strength'}).click();const download=page.waitForEvent('download');await page.locator('#analytics-strength').getByRole('button',{name:'Export this summary'}).click();expect((await download).suggestedFilename()).toBe('schedule-strength-0.csv');
