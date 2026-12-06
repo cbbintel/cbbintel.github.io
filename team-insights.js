@@ -6,9 +6,9 @@
   const done=games.filter(g=>/^[WL]\s+\d/.test(g[6])),remaining=games.filter(g=>!/^[WL]\s+\d/.test(g[6]));
   const panel=U.el('div',null,'team-insights-grid');overview.append(panel);
   function card(title){const c=U.el('section');c.append(U.el('h3',title));panel.append(c);return c;}
-  function gameText(g){if(!g)return 'No game in the collected schedule.';return g[1]+' · '+g[2]+' · '+g[3]+' · '+g[6];}
-  card('Latest result').append(U.el('p',gameText(done.at(-1))));card('Next scheduled game').append(U.el('p',gameText(remaining[0])));
-  const recent=card('Recent form');recent.append(U.el('p',done.slice(-5).map(g=>g[6][0]).join(' · ')||'No completed games'));recent.append(U.el('small','Last five completed games in the snapshot.'));
+  function gameNode(g){if(!g)return U.el('p','No game in the collected schedule.');const p=U.el('p',g[1]+' · '+g[2]+' · '+g[3]+' · '),event=D.eventIds?.[JSON.stringify(g.slice(0,3))],result=U.el(/^\d+$/.test(event||'')?'a':'span',g[6],g[6][0]==='W'?'result-win':g[6][0]==='L'?'result-loss':'');if(result.tagName==='A')result.href='https://www.espn.com/mens-college-basketball/boxscore/_/gameId/'+event;p.append(result);return p;}
+  card('Latest result').append(gameNode(done.at(-1)));card('Next scheduled game').append(gameNode(remaining[0]));
+  const recent=card('Recent form'),form=U.el('p');for(const g of done.slice(-5)){const result=U.el('span',g[6][0],g[6][0]==='W'?'result-win':'result-loss');result.title=g[1]+' · '+g[2]+' · '+g[6];form.append(result,document.createTextNode(' '));}if(!done.length)form.textContent='No completed games';recent.append(form,U.el('small','Last five completed games in the snapshot.'));
   const splits=card('Results by venue');splits.append(U.table(['Venue','Wins','Losses'],['Home','Away','Neutral'].map(v=>[v,done.filter(g=>g[3]===v&&g[6][0]==='W').length,done.filter(g=>g[3]===v&&g[6][0]==='L').length])));
   const leaders=card('Team leaders'),players=(CBB_PLAYERS.rosters?.[id]||[]).map(pid=>CBB_PLAYERS.players[pid]).filter(Boolean);
   leaders.append(U.table(['Category','Player','Per game'],[['Points','avgPoints'],['Rebounds','avgRebounds'],['Assists','avgAssists']].map(([label,key])=>{const p=players.filter(p=>Number.isFinite(p.stats?.[key])).sort((a,b)=>b.stats[key]-a.stats[key])[0];if(!p)return [label,null,null];const a=U.el('a',p.name);a.href='player.html?id='+encodeURIComponent(p.id)+'&team='+id;return [label,a,Math.round(p.stats[key]*10)/10];})));
