@@ -22,7 +22,7 @@ test('general sources embed with an explicit new-tab fallback, including compari
  await page.route('https://example.org/source',r=>r.fulfill({contentType:'text/html',body:'<h1>Embedded source</h1>'}));await page.goto('/teams.html');
  const a=await link(page,'https://example.org/source');await a.click();const panel=page.locator('#external-panel');await expect(panel.locator('iframe')).toHaveAttribute('src','https://example.org/source');await expect(panel.getByText(/Some websites block/)).toBeVisible();await expect(panel.getByRole('link',{name:'Open original website in a new tab'})).toHaveAttribute('target','_blank');
  await panel.getByRole('button',{name:'← Back to CBB Intel'}).click();await expect(panel).not.toBeVisible();await expect(panel.locator('iframe')).toHaveCount(0);
- await page.goto('/head-to-head.html');await page.locator('.personnel-details summary').first().click();const source=page.locator('.personnel-method a').filter({hasText:'Tankathon'}).first();await source.click();await expect(panel).toBeVisible();await page.keyboard.press('Escape');await expect(source).toBeFocused();await expect(page.locator('.personnel-details[open]')).toHaveCount(2);
+ await page.goto('/head-to-head.html');await page.locator('.personnel-details summary').first().click();const source=page.locator('.personnel-method a').filter({hasText:'ESPN'}).first();await source.click();await expect(panel).toBeVisible();await page.keyboard.press('Escape');await expect(source).toBeFocused();await expect(page.locator('.personnel-details[open]')).toHaveCount(2);
 });
 test('external sources return to an already open methodology drawer',async({page})=>{
  await page.goto('/index.html');await page.getByRole('button',{name:'Data & methodology',exact:true}).click();
@@ -38,3 +38,4 @@ test('internal navigation, downloads and modifier clicks retain their normal beh
  await page.goto('/teams.html');const a=await link(page,'https://example.org/source');const popup=context.waitForEvent('page');await a.click({modifiers:['ControlOrMeta']});await (await popup).close();await expect(page.locator('#external-panel')).toHaveCount(0);
  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Players',exact:true}).click();await expect(page).toHaveURL(/players.html/);await expect(page.locator('#external-panel')).toHaveCount(0);
 });
+

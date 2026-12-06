@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-test.beforeEach(async({page})=>page.route(/^https:\/\//,r=>r.abort()));
+test.beforeEach(async({page})=>{await page.clock.setFixedTime(new Date('2026-12-06T15:00:00Z'));await page.route(/^https:\/\//,r=>r.abort());});
 test('directories have one clear navigation and compact favorites control',async({page})=>{
   for(const [path,active] of [['teams.html','Teams'],['players.html','Players'],['conferences.html','Conferences'],['scores.html','Scores'],['team.html?id=150','Teams'],['player.html?id=4873209&team=150','Players']]){
     await page.goto('/'+path);const nav=page.getByRole('navigation',{name:'Main navigation'});
@@ -31,13 +31,29 @@ test('personnel counts use full roster, reject uncertain matches and guard stale
     window.CBB_DATA={meta:{season:2027},teams:[team]};
     window.CBB_PROFILES={season:2027,teams:{test:{roster:{data:{season:{year:2027},athletes:['Five','Four','Three','Unknown'].map((name,i)=>({id:String(i),displayName:name}))}}}}};
     window.CBB_SUPPLEMENTS={rosterRecruitsSeason:2027,rosterRecruits:[['Five',5],['Four',4],['Three',3]].map(([name,stars])=>({name,stars,committedTo:{name:'Test School'}}))};
-    window.CBB_DRAFT_PROJECTIONS={year:2027,sources:[{},{}],players:[['Five','Test School',10,20],['Four','Wrong School',1,1],['Three','Test School',2,null]]};
+    window.CBB_DRAFT_PROJECTIONS={year:2027,checked:'2026-12-06',sources:[{id:'espn',date:'2026-12-03',depth:60,status:'verified'},{id:'vecenie',date:'2026-11-24',depth:30,status:'verified'},{id:'wasserman',date:'2026-11-17',depth:60,status:'verified'}],players:[['Five','Test School',10,20,30],['Four','Wrong School',1,1,1],['Three','Test School',2,null,null]]};
   });
   await page.addScriptTag({url:'/comparison-personnel.js'});
   const summary=()=>page.evaluate(()=>CBBPersonnel.summary(CBB_DATA.teams[0]));
-  let s=await summary();expect(s.total).toBe(4);expect(s.rated).toBe(3);expect(s.stars).toEqual({'3':1,'4':1,'5':1});expect(s.picks.map(p=>[p.name,p.average])).toEqual([['Five',15]]);
+  let s=await summary();expect(s.total).toBe(4);expect(s.rated).toBe(3);expect(s.stars).toEqual({'3':1,'4':1,'5':1});expect(s.picks.map(p=>[p.name,p.average])).toEqual([['Five',20]]);
+  expect(s.watch.map(p=>p.name)).toEqual(['Three']);
   await page.evaluate(()=>{CBB_SUPPLEMENTS.rosterRecruitsSeason=2026;CBB_DRAFT_PROJECTIONS.year=2026;});await page.addScriptTag({url:'/comparison-personnel.js'});
   s=await summary();expect(s.recruitingAvailable).toBeFalsy();expect(s.draftAvailable).toBeFalsy();expect(s.picks).toEqual([]);
   const card=await page.evaluate(()=>CBBPersonnel.card(CBB_DATA.teams[0]));expect(card).toContain('5-star <b>—</b>');expect(card).toContain('draft consensus: <b>—</b>');
   await page.evaluate(()=>{CBB_PROFILES.teams.test.roster.data.athletes=[];});await page.addScriptTag({url:'/comparison-personnel.js'});expect((await summary()).total).toBeNull();
+});
+
+test('draft coverage treats missing picks, stale sources and future dates honestly',async({page})=>{
+  await page.goto('/head-to-head.html?teams=150,153');
+  let s=await page.evaluate(()=>CBBPersonnel.summary(CBB_DATA.teams.find(t=>String(t.id)==='150')));
+  expect(s.activeSources).toBe(3);expect(s.picks.find(p=>p.name==='Patrick Ngongba II').positions).toEqual([15,null,8]);
+  expect(s.watch.some(p=>p.name==='Dame Sarr')).toBeTruthy();
+  await page.evaluate(()=>{CBB_DRAFT_PROJECTIONS.sources[1].date='2026-12-07';});
+  await page.addScriptTag({url:'/comparison-personnel.js'});
+  s=await page.evaluate(()=>CBBPersonnel.summary(CBB_DATA.teams.find(t=>String(t.id)==='150')));
+  expect(s.activeSources).toBe(2);expect(s.draftAvailable).toBeTruthy();
+  await page.clock.setFixedTime(new Date('2027-02-10T15:00:00Z'));
+  await page.addScriptTag({url:'/comparison-personnel.js'});
+  s=await page.evaluate(()=>CBBPersonnel.summary(CBB_DATA.teams.find(t=>String(t.id)==='150')));
+  expect(s.activeSources).toBe(0);expect(s.draftAvailable).toBeFalsy();expect(s.picks).toEqual([]);
 });
