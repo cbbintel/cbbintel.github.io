@@ -1,0 +1,6 @@
+{
+  "name": "cbb-intel-website",
+  "private": true,
+  "scripts": {"test": "playwright test"},
+  "devDependencies": {"@playwright/test": "^1.58.0", "@axe-core/playwright": "^4.11.0"}
+}
