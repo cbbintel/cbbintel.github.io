@@ -18,6 +18,10 @@
       headers=['Conference','Schools','Team-games','Nonconf wins','Nonconf losses','Avg opponent KP','Rank coverage'];rows=window.CBBAnalytics.conferences(D.data||[]).filter(r=>(!conf.value||r[0]===conf.value)&&r[0].toLowerCase().includes(q.value.toLowerCase()));
     }
     page=Math.min(page,Math.max(0,Math.ceil(rows.length/size)-1));const from=page*size;host.replaceChildren(U.table(headers,rows.slice(from,from+size)));status.textContent=rows.length+' matches · '+(rows.length?from+1:0)+'–'+Math.min(rows.length,from+size)+' shown · Snapshot '+(D.meta?.updated||'unavailable');previous.disabled=page===0;next.disabled=from+size>=rows.length;
+    if(mode==='conferences'){
+      const pairs=CBBAnalytics.conferenceMatchups(D.data||[]).filter(p=>(!conf.value||p.a===conf.value||p.b===conf.value)&&(p.a+' '+p.b).toLowerCase().includes(q.value.toLowerCase()));
+      host.append(U.el('h2','Conference vs conference'),U.el('p','Completed games counted once. W/L is from the first conference’s perspective. Unknown conference opponents are excluded.','note'),U.table(['Conference','Opponent conference','Wins','Losses','Win %','Games'],pairs.map(p=>{const a=U.el('a',String(p.games.length));a.href='schedules.html?schedule-conference='+encodeURIComponent(p.a)+'&ledgerOppConf='+encodeURIComponent(p.b)+'&schedule-period=played#ledger';return [p.a,p.b,p.wins,p.losses,Math.round(p.wins/p.games.length*1000)/10,a];}),{key:'directory-conference-matchups'}));
+    }
   }
   [q,conf,document.getElementById('favorites-only'),document.getElementById('score-date')].filter(Boolean).forEach(e=>e.addEventListener(e.tagName==='INPUT'?'input':'change',()=>{page=0;draw();}));previous.onclick=()=>{page--;draw();};next.onclick=()=>{page++;draw();};
   if(mode==='players'){status.textContent='Loading collected player directory…';U.loadPlayers().then(draw).catch(e=>status.textContent=e.message);}else draw();

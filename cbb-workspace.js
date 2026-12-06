@@ -46,6 +46,7 @@
     drawer('Data & methodology',[main.querySelector('footer')]);
   }else if(page==='head-to-head.html'){
     const sections=[...main.querySelectorAll(':scope>section')];sections[0].classList.add('comparison-selection');
+    const detail=el('details'),summary=el('summary','Category leaders & reading the table');detail.append(summary);const leaders=document.getElementById('categoryLeaders');if(leaders)detail.append(leaders);sections[1].querySelectorAll(':scope>.note').forEach(n=>detail.append(n));sections[1].querySelector('.comparisonScroll').before(detail);
     contexts=workspace([['comparison','Side by side',[sections[1]]],['forecast','Matchup forecast',[sections[2]]],['common','Common opponents',[sections[3]]],['history','Series history',[sections[4]]]],sections[1]);
     drawer('Data & methodology',[sections[5]]);
   }else if(['index.html','rankings.html'].includes(page)){
@@ -55,7 +56,7 @@
     const host=el('div',null,'scroll');disagreement.append(host);main.append(disagreement);
     const draw=()=>{
       const R=window.CBBRanks;const rows=R.ts.filter(t=>t.name.toLowerCase().includes(document.getElementById('q').value.toLowerCase())&&(!document.getElementById('conf').value||t.conf===document.getElementById('conf').value)).map(t=>{const v=['kp','bt','bpi','em','massey'].map(k=>R.val(t,k)).filter(Number.isFinite);return {t,v,spread:v.length>=2?Math.max(...v)-Math.min(...v):null};}).sort((a,b)=>(b.spread??-1)-(a.spread??-1));
-      host.replaceChildren(window.CBBUI.table(['Team','Conference','Best','Worst','Spread','Sources'],rows.map(({t,v,spread})=>[window.CBBUI.teamLink(t),t.conf,spread===null?null:Math.min(...v),spread===null?null:Math.max(...v),spread,v.length])));
+      host.replaceChildren(window.CBBUI.table(['Team','Conference','Best','Worst','Spread','Sources'],rows.map(({t,v,spread})=>[window.CBBUI.teamLink(t),t.conf,spread===null?null:Math.min(...v),spread===null?null:Math.max(...v),spread,v.length]),{key:"ranking-disagreement",column:4,descending:true}));
     };draw();document.getElementById('q').addEventListener('input',draw);document.getElementById('conf').addEventListener('change',draw);
     contexts=workspace([['rankings','Rankings',[sections[1]]],['disagreement','Ranking disagreement',[disagreement]]],sections[1]);
   }
@@ -66,7 +67,7 @@
     table.dataset.tableTools='true';const key='cbb.table.'+page+'.'+(table.id||table.tBodies[0]?.id||document.querySelectorAll('[data-table-tools]').length);
     let saved=prefs.read(key)||{},hidden=Array.isArray(saved.hidden)?saved.hidden:[];
     const tools=el('div',null,'table-tools'),label=el('label','Density '),density=el('select');density.setAttribute('aria-label','Table density');['compact','comfortable','expanded'].forEach(v=>density.add(new Option(v[0].toUpperCase()+v.slice(1),v)));density.value=['compact','comfortable','expanded'].includes(saved.density)?saved.density:'compact';label.append(density);const columns=el('details'),summary=el('summary','Columns'),choices=el('div',null,'column-choices');columns.append(summary,choices);tools.append(label,columns);
-    const scroll=table.closest('.scroll,.stats-scroll,.comparisonScroll')||table;if(scroll.previousElementSibling?.classList.contains('table-tools'))scroll.previousElementSibling.remove();scroll.before(tools);scroll.classList.add('cbb-table-scroll');scroll.tabIndex=0;scroll.setAttribute('role','region');scroll.setAttribute('aria-label',(table.closest('section')?.querySelector('h2')?.textContent||'Data')+' table');
+    let scroll=table.closest('.scroll,.stats-scroll,.comparisonScroll');if(!scroll){scroll=el('div',null,'scroll');table.before(scroll);scroll.append(table);}if(scroll.previousElementSibling?.classList.contains('table-tools'))scroll.previousElementSibling.remove();scroll.before(tools);scroll.classList.add('cbb-table-scroll');scroll.tabIndex=0;scroll.setAttribute('role','region');scroll.setAttribute('aria-label',(table.closest('section')?.querySelector('h2')?.textContent||'Data')+' table');
     function apply(){table.dataset.density=density.value;for(const row of table.rows)if(row.cells.length>1)[...row.cells].forEach((c,i)=>c.hidden=i>1&&hidden.includes(i));}
     function controls(){const heads=[...(table.tHead?.rows[0]?.cells||[])];choices.replaceChildren();heads.forEach((h,i)=>{h.scope='col';const l=el('label'),c=el('input');c.type='checkbox';c.checked=i<2||!hidden.includes(i);c.disabled=i<2;l.append(c,document.createTextNode(h.textContent.replace(/[↕↑↓]/g,'').trim()));choices.append(l);c.onchange=()=>{hidden=hidden.filter(x=>x!==i);if(!c.checked)hidden.push(i);persist();};if(h.onclick&&!h.querySelector('button')){const fn=h.onclick;h.onclick=null;const b=el('button',h.textContent);h.replaceChildren(b);b.onclick=e=>fn.call(h,e);}if(/[↑↓]/.test(h.textContent))h.setAttribute('aria-sort',h.textContent.includes('↑')?'ascending':'descending');else if(h.querySelector('button'))h.setAttribute('aria-sort',h.getAttribute('aria-sort')||'none');});apply();}
     function persist(){prefs.save(key,{hidden,density:density.value});apply();}density.onchange=persist;controls();

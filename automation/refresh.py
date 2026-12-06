@@ -37,5 +37,18 @@ def main():
   subprocess.run([sys.executable,'player_stats.py','--root',str(stage)],cwd=stage,check=True)
   subprocess.run([sys.executable,'venues.py'],cwd=stage,check=True)
   for name in ['schedule-data.js','ranking-data.js','team-profiles.js','player-data.js','venue-data.js']:shutil.copy2(stage/name,ROOT/name)
-if __name__=='__main__':main()
+if __name__=='__main__':
+ main()
+ from ranking_history import collect
+ collect(ROOT)
+ try:
+  from pro_alumni import collect as collect_alumni
+  collect_alumni(ROOT)
+ except Exception as error:print("NBA alumni refresh unavailable; retained prior snapshot:",type(error).__name__)
 
+
+ # Optional supplements never prevent core schedule publication.
+ try:
+  from cbbd_supplements import collect as collect_supplements
+  collect_supplements(ROOT)
+ except Exception as error:print("CBBD supplements unavailable; retained prior snapshot:",type(error).__name__)

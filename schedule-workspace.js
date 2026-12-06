@@ -5,9 +5,9 @@
   const key = 'cbb.schedule.workspace.v2';
   const stored = read(key);
   const preferences = stored && typeof stored==='object' && !Array.isArray(stored) ? stored : {};
-  const ids = ['team','month','conf','venue','rank','search','compareA','compareB','radius',...ledgerIds];
+  const ids = ['team','month','conf','venue','rank','search','compareA','compareB','radius',...ledgerIds,...window.CBBScheduleFilterIds];
   const filterBar=document.getElementById('global-filters');
-  const advancedIds=['conf','venue','rank','search'].map(id=>{
+  const advancedIds=['conf','venue','rank','search','month','schedule-from','schedule-to'].map(id=>{
     const label=document.getElementById(id).parentElement;
     label.id='filter-field-'+id;label.dataset.advancedFilter='';return label.id;
   });
@@ -20,11 +20,12 @@
   };
   const tabs = [...document.querySelectorAll('[role=tab]')];
   const requested=location.hash.slice(1)||preferences.tab;
+  const urlFilters=new URLSearchParams(location.search);
   let active = tabs.some(t=>t.id==='tab-'+requested) ? requested : 'national';
   const hidden = {};
   for(const table of ['national','ledger']) hidden[table] = Array.isArray(preferences.columns?.[table]) ? preferences.columns[table].filter(Number.isInteger) : [];
   for(const id of ids) {
-    const el = document.getElementById(id), value = preferences.filters?.[id];
+    const el = document.getElementById(id), value = urlFilters.has(id)?urlFilters.get(id):preferences.filters?.[id];
     if(typeof value!=='string') continue;
     if(el.tagName!=='SELECT'||[...el.options].some(o=>o.value===value)) el.value=value;
   }
@@ -45,6 +46,7 @@
     document.getElementById('open-columns').hidden=!['national','ledger'].includes(name);
     document.getElementById('workspace-export').textContent=name==='ledger'?'Export ledger':'Export games';
     persist();
+    if(typeof refresh==='function')refresh();
     fitTables();
     document.dispatchEvent(new CustomEvent('cbb:tab',{detail:name}));
   }
@@ -99,7 +101,7 @@
     });
   }
   document.getElementById('reset-columns').onclick=()=>{const name=active==='ledger'?'ledger':'national';hidden[name]=[];applyColumns(name);drawColumns();persist();};
-  document.getElementById('reset-global').onclick=()=>{filters.forEach(id=>document.getElementById(id).value='');render();};
+  document.getElementById('reset-global').onclick=()=>{[...filters,...window.CBBScheduleFilterIds].forEach(id=>document.getElementById(id).value=id==='schedule-source'?'kp':'');render();};
   document.getElementById('workspace-export').onclick=()=>active==='ledger'?document.getElementById('ledgerExport').click():exportCSV();
   function accessibleHeaders(root) {
     root.querySelectorAll('th').forEach(th=>{
@@ -123,24 +125,25 @@
       });
     }
     const chips=document.getElementById('active-filters');chips.replaceChildren();
-    filters.forEach(id=>{
-      const el=document.getElementById(id);if(!el.value)return;
+    [...filters,...window.CBBScheduleFilterIds].forEach(id=>{
+      const el=document.getElementById(id);if(!el.value||id==='schedule-source')return;
       const button=document.createElement('button');button.className='filter-chip';
       const label=el.parentElement.firstChild.textContent.trim();
       button.textContent=label+': '+(el.tagName==='SELECT'?el.selectedOptions[0].textContent:el.value)+' ×';
       button.setAttribute('aria-label','Remove '+button.textContent+' filter');button.onclick=()=>{el.value='';render();};chips.append(button);
     });
-    const metrics=stats(shown),host=document.getElementById('quick-metrics');host.replaceChildren();
-    const cards=[['Team-game entries',0,()=>shown,'Includes both team perspectives'],['Top 25 opponents',3,()=>shown.filter(g=>Number.isFinite(g[5])&&g[5]<=25),'Known ranked opponents'],['Home games',5,()=>shown.filter(g=>g[3]==='Home'),'Selected schedule'],['Away games',6,()=>shown.filter(g=>g[3]==='Away'),'True road games'],['Neutral games',7,()=>shown.filter(g=>g[3]==='Neutral'),'Includes home-like neutral'],['Unresolved',17,()=>shown.filter(unresolved),'Review coverage gaps']];
+    const scope=active==='ledger'?ledgerShown:active==='compare'?filtered(true).filter(g=>[$('compareA').value,$('compareB').value].includes(g[0])):shown;
+    const metrics=stats(scope),host=document.getElementById('quick-metrics');host.replaceChildren();
+    const cards=[['Team-game entries',0,()=>scope,'Includes both team perspectives'],['Top 25 opponents',3,()=>scope.filter(g=>Number.isFinite(scheduleRank(g))&&scheduleRank(g)<=25),'Known ranked opponents'],['Home games',5,()=>scope.filter(g=>g[3]==='Home'),'Selected schedule'],['Away games',6,()=>scope.filter(g=>g[3]==='Away'),'True road games'],['Neutral games',7,()=>scope.filter(g=>g[3]==='Neutral'),'Includes home-like neutral'],['Unresolved',17,()=>scope.filter(unresolved),'Review coverage gaps']];
     cards.forEach(([label,index,rows,note])=>{
       const button=document.createElement('button');button.type='button';
       const caption=document.createElement('span'),value=document.createElement('strong'),hint=document.createElement('small');
       caption.textContent=label;value.textContent=metrics[index]??'—';hint.textContent=note;
       button.append(caption,value,hint);button.title='Inspect games';button.onclick=()=>drill(rows(),label);host.append(button);
     });
-    document.getElementById('workspace-status').textContent=`${shown.length.toLocaleString()} matching team-game entries · ${new Set(shown.map(g=>g[0])).size} teams · Ledger: ${ledgerShown.length.toLocaleString()} entries after its additional filters`;
+    document.getElementById('workspace-status').textContent=`${shown.length.toLocaleString()} matching team-game entries · ${new Set(shown.map(g=>g[0])).size} teams · Ledger: ${ledgerShown.length.toLocaleString()} entries after its additional filters · Rank metrics: ${$('schedule-source').selectedOptions[0].textContent} · Collected ${live?.meta?.updated||'unknown'}`;
     const warnings=live?.meta?.failures?.length;
-    document.getElementById('open-health').textContent='Data health'+(Number.isFinite(warnings)?` · ${warnings} warnings`:' · legacy data');
+    document.getElementById('open-health').textContent='Data health'+(Number.isFinite(warnings)?` · ${warnings} collection warnings`:' · legacy data');
     document.querySelectorAll('#teamrows tr').forEach(row=>{
       const cell=row.cells[1];if(!cell||cell.querySelector('.team-drill'))return;
       const link=cell.querySelector('a');if(!link)return;
@@ -155,6 +158,7 @@
   for(const id of ['teamrows','games'])observer.observe(document.getElementById(id),{childList:true});
   new MutationObserver(()=>accessibleHeaders(document.getElementById('detailRows'))).observe(document.getElementById('detailRows'),{childList:true});
   ids.forEach(id=>{const el=document.getElementById(id);el.addEventListener('change',persist);el.addEventListener('input',persist);});
+  const share=document.createElement('button');share.textContent='Copy view link';share.onclick=async()=>{const u=new URL(location.href);u.search='';ids.forEach(id=>{const v=document.getElementById(id).value;if(v)u.searchParams.set(id,v);});u.hash=active;try{await navigator.clipboard.writeText(u.href);share.textContent='Link copied';}catch{share.textContent='Copy this address';history.replaceState(null,'',u);}};document.getElementById('workspace-export').after(share);
   selectTab(active);
   render();refresh();
 })();
