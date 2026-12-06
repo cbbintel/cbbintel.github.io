@@ -30,6 +30,6 @@ test('HS recruiting excludes ambiguous names and transfers, keeps numeric sortin
 });
 test('live ranks and compact checkbox labels',async({page})=>{
   await page.route('**/scoreboard?**',r=>r.fulfill({json:scoreboard}));await page.goto('/scores.html');await expect(page.locator('.live-score-card')).toHaveCount(scoreboard.events.length);
-  const ranks=await page.evaluate(()=>[...document.querySelectorAll('.live-score-team a')].map(a=>({actual:a.querySelector('.live-kenpom')?.textContent.trim(),rank:CBB_DATA.teams.find(t=>String(t.id)===new URL(a.href).searchParams.get('id'))?.rank})));expect(ranks.length).toBeGreaterThan(0);for(const r of ranks)if(Number.isFinite(r.rank))expect(r.actual).toBe('#'+r.rank);
+  const ranks=await page.evaluate(()=>[...document.querySelectorAll('.live-score-team .score-team-name')].map(a=>({actual:a.querySelector('.live-kenpom')?.textContent.trim(),rank:CBB_DATA.teams.find(t=>String(t.id)===new URL(a.href).searchParams.get('id'))?.rank})));expect(ranks.length).toBeGreaterThan(0);for(const r of ranks)if(Number.isFinite(r.rank))expect(r.actual).toBe('#'+r.rank);
   const box=await page.locator('#live-top25').boundingBox(),label=await page.locator('.live-checkbox').first().boundingBox();expect(box.width).toBe(16);expect(box.height).toBe(16);expect(label.height).toBeGreaterThanOrEqual(44);
 });
