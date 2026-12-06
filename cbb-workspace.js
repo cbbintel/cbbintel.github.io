@@ -46,6 +46,7 @@
     drawer('Data & methodology',[main.querySelector('footer')]);
   }else if(page==='head-to-head.html'){
     const sections=[...main.querySelectorAll(':scope>section')];sections[0].classList.add('comparison-selection');
+    const detail=el('details'),summary=el('summary','Category leaders & reading the table');detail.append(summary);const leaders=document.getElementById('categoryLeaders');if(leaders)detail.append(leaders);sections[1].querySelectorAll(':scope>.note').forEach(n=>detail.append(n));sections[1].querySelector('.comparisonScroll').before(detail);
     contexts=workspace([['comparison','Side by side',[sections[1]]],['forecast','Matchup forecast',[sections[2]]],['common','Common opponents',[sections[3]]],['history','Series history',[sections[4]]]],sections[1]);
     drawer('Data & methodology',[sections[5]]);
   }else if(['index.html','rankings.html'].includes(page)){
@@ -55,7 +56,7 @@
     const host=el('div',null,'scroll');disagreement.append(host);main.append(disagreement);
     const draw=()=>{
       const R=window.CBBRanks;const rows=R.ts.filter(t=>t.name.toLowerCase().includes(document.getElementById('q').value.toLowerCase())&&(!document.getElementById('conf').value||t.conf===document.getElementById('conf').value)).map(t=>{const v=['kp','bt','bpi','em','massey'].map(k=>R.val(t,k)).filter(Number.isFinite);return {t,v,spread:v.length>=2?Math.max(...v)-Math.min(...v):null};}).sort((a,b)=>(b.spread??-1)-(a.spread??-1));
-      host.replaceChildren(window.CBBUI.table(['Team','Conference','Best','Worst','Spread','Sources'],rows.map(({t,v,spread})=>[window.CBBUI.teamLink(t),t.conf,spread===null?null:Math.min(...v),spread===null?null:Math.max(...v),spread,v.length])));
+      host.replaceChildren(window.CBBUI.table(['Team','Conference','Best','Worst','Spread','Sources'],rows.map(({t,v,spread})=>[window.CBBUI.teamLink(t),t.conf,spread===null?null:Math.min(...v),spread===null?null:Math.max(...v),spread,v.length]),{key:"ranking-disagreement",column:4,descending:true}));
     };draw();document.getElementById('q').addEventListener('input',draw);document.getElementById('conf').addEventListener('change',draw);
     contexts=workspace([['rankings','Rankings',[sections[1]]],['disagreement','Ranking disagreement',[disagreement]]],sections[1]);
   }

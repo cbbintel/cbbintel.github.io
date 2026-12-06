@@ -5,7 +5,7 @@ test.beforeEach(async({page})=>{await page.route(/^https:\/\//,r=>r.abort());});
 test('all workspaces, responsive fit and accessibility',async({page})=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   for(const path of ['/index.html','/team.html?id=150','/player.html?id=5347090&team=150','/head-to-head.html','/teams.html','/players.html','/scores.html','/conferences.html']){
-    await page.goto(path);await expect(page.locator('.brand-version')).toHaveText('2.1');
+    await page.goto(path);await expect(page.locator('.brand-version')).toHaveText('2.2');
     if(process.env.CBB_SCREENSHOTS&&['/index.html','/team.html?id=150'].includes(path)){await page.setViewportSize({width:1440,height:1000});await page.screenshot({path:pathModule.join(process.env.CBB_SCREENSHOTS,path.includes('team')?'team-desktop.png':'rankings-desktop.png')});}
     for(const width of [1920,1366,768,390,320]){await page.setViewportSize({width,height:900});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path+' at '+width).toBeTruthy();}
     await page.setViewportSize({width:1440,height:1000});
@@ -29,9 +29,9 @@ test('search, directories, favorites and Back to Team',async({page})=>{
   const playerId=await page.evaluate(()=>CBB_PLAYERS.rosters['150'][0]);await page.goto('/player.html?id='+playerId);await expect(page.getByRole('link',{name:'← Back to Team'})).toHaveAttribute('href','team.html?id=150');
 });
 test('schedule analytics respect filters and collected ranks',async({page})=>{
-  await page.goto('/schedules.html');await page.selectOption('#team','Duke');await page.selectOption('#venue','Away');await page.getByRole('tab',{name:'Schedule strength'}).click();
+  await page.goto('/schedules.html');await page.selectOption('#team','Duke');await page.locator('#more-filters').click();await page.selectOption('#venue','Away');await page.getByRole('tab',{name:'Schedule strength'}).click();
   const expected=await page.evaluate(()=>{const a=CBB_DATA.data.filter(g=>g[0]==='Duke'&&g[3]==='Away'),v=a.map(g=>g[5]).filter(Number.isFinite);return {games:a.length,avg:Math.round(v.reduce((s,n)=>s+n,0)/v.length*10)/10};});
-  await expect(page.locator('#analytics-strength tbody tr')).toHaveCount(1);await expect(page.locator('#analytics-strength tbody td').nth(1)).toHaveText(String(expected.games));await expect(page.locator('#analytics-strength tbody td').nth(3)).toHaveText(String(expected.avg));
+  await expect(page.locator('#analytics-strength tbody tr')).toHaveCount(1);await expect(page.locator('#analytics-strength tbody td').nth(2)).toHaveText(String(expected.games));await expect(page.locator('#analytics-strength tbody td').nth(4)).toHaveText(String(expected.avg));
   await page.getByRole('tab',{name:'Venue analysis'}).click();await expect(page.locator('#analytics-venues tbody td').nth(2)).toHaveText(String(expected.games));
   await page.goto('/scores.html');await expect(page.locator('#directory-results tbody tr').first()).toContainText(/[WL] \d/);await page.fill('#directory-search','Duke');const names=await page.locator('#directory-results tbody tr').allTextContents();expect(names.every(s=>s.includes('Duke'))).toBeTruthy();
 });

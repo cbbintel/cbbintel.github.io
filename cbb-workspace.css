@@ -6,3 +6,26 @@
 .cbb-shell>header:not(.teamTopHeader) a.cbb-context-link{color:#17283d}
 .cbb-shell .rank-summary{grid-template-columns:repeat(6,minmax(0,1fr))}.rank-summary div:last-child strong{font-size:12px}.schedule-workspace [id^=analytics-] :is(th,td):first-child{position:sticky;left:0;z-index:2;min-width:170px}.schedule-workspace [id^=analytics-] th:first-child{z-index:4;background:#e7edf4}
 @media(max-width:900px){.cbb-shell .rank-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:500px){.cbb-shell .rank-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Keep comparison statistics within a normal laptop viewport. */
+.cbb-shell .comparisonHeader{padding:10px 16px}.cbb-shell .comparisonHeader p{margin:3px 0}
+.cbb-shell .comparison-selection .comparisonIntro h2{font-size:16px;margin:0}
+.cbb-shell .comparison-selection .comparisonIntro p{margin:3px 0}
+.cbb-shell .comparison-selection .schoolSelectors{margin:6px 0;gap:8px}
+.cbb-shell .comparison-selection #compareStatus{margin:5px 0;font-size:11px}
+.cbb-shell .comparisonTeam{padding:8px 12px;display:grid;grid-template-columns:1fr auto;gap:2px 10px}
+.cbb-shell .comparisonTeam h3{margin:0;font-size:16px}.cbb-shell .comparisonTeam h3 img{width:28px;height:28px}
+.cbb-shell .comparisonTeam .teamRecord{font-size:20px;align-self:center}
+.cbb-shell .comparisonTeam .teamFact{margin:0;font-size:11px;grid-column:1/-1}
+.cbb-shell .comparisonTeam details{grid-column:1/-1;margin:2px 0}
+.cbb-shell .comparisonIntro{gap:8px}.cbb-shell .comparisonHighlights{margin:5px 0}
+th>button{font:inherit;color:inherit;background:transparent;border:0;text-align:inherit;padding:2px;cursor:pointer}
+.result-win{color:#146c3b!important;font-weight:700}.result-loss{color:#b42318!important;font-weight:700}
+@media(max-width:600px){.cbb-shell .comparisonTeam{display:block}.cbb-shell .comparisonTeam h3{font-size:14px}}
+
+.team-insights-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}.team-insights-grid>section{padding:10px!important;border:1px solid var(--line);margin:0!important}.team-insights-grid h3{margin:0 0 6px}.team-insights-grid p{overflow-wrap:anywhere}.cbb-shell .comparison-selection{padding:10px!important;margin-bottom:8px!important}.cbb-shell .comparison-selection .comparisonIntro{margin-bottom:6px}.cbb-shell .categoryLeaders{margin:5px 0}.cbb-shell .categoryLeaders>div{padding:6px 10px}@media(max-width:900px){.team-insights-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:500px){.team-insights-grid{grid-template-columns:1fr}}
+
+.live-score-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.live-score-card{border:1px solid var(--line);border-radius:6px;padding:10px}.live-score-team{display:flex;justify-content:space-between;gap:10px;padding:5px 0}.live-score-card>a{font-size:12px}@media(max-width:500px){.live-score-grid{grid-template-columns:1fr}}
+
+.schedule-workspace #more-filters{display:block}.schedule-workspace .filters:not(.filters-expanded) [data-advanced-filter]{display:none}.schedule-workspace #scorecards{display:block}.analytics-table-tools{text-align:left;padding:6px}.analytics-table-tools details{display:inline-block;margin-right:12px}.analytics-table-tools details[open]{display:block}.analytics-table-tools label{display:inline-flex;align-items:center;gap:4px;margin-right:10px}.schedule-workspace [data-density=comfortable] [id^=analytics-] td{padding:9px}.schedule-workspace [data-density=expanded] [id^=analytics-] td{padding:14px}
+.cbb-shell .comparisonIntro{margin-bottom:6px}.cbb-shell .comparisonIntro label{flex-direction:row;align-items:center}.cbb-shell .comparisonIntro select{padding:4px 8px;height:32px}.cbb-shell #comparison-0{padding:10px!important}.cbb-shell .comparison-selection .schoolSelectors>div>label{display:none}.cbb-shell .comparison-selection .schoolPicker{margin:0}.cbb-shell .comparison-selection .comparisonIntro .note{font-size:11px}.cbb-shell .comparisonHeader h1{font-size:23px;margin:0}.cbb-shell .comparisonHeader p{font-size:11px}

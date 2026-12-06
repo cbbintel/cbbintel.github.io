@@ -11,6 +11,7 @@ test('data, filters, sorting, KPI and team drill-down, and exports',async({page}
   await expect(page.locator('#workspace-status')).toContainText('matching team-game entries');
   expect(await page.evaluate(()=>shown.length)).toBe(await page.evaluate(()=>CBB_DATA.data.length));
   await page.selectOption('#team','Duke');
+  await page.locator('#more-filters').click();
   await page.selectOption('#month','early');
   await page.selectOption('#venue','Home');
   const result=await page.evaluate(()=>({actual:shown,expected:CBB_DATA.data.filter(g=>g[0]==='Duke'&&['11','12'].includes(g[1].slice(5,7))&&g[3]==='Home')}));
@@ -85,7 +86,7 @@ test('shared navigation loads on all existing entry points',async({page})=>{
   for(const path of ['/index.html','/rankings.html','/head-to-head.html','/team.html?id=150','/player.html?id=5347090&team=150']){
     await page.goto(path);await expect(page.getByRole('navigation',{name:'Main navigation'})).toBeVisible();
     await expect(page.locator('.cbb-global a')).toHaveCount(6);
-    await expect(page.locator('.brand-version')).toHaveText('2.1');
+    await expect(page.locator('.brand-version')).toHaveText('2.2');
   }
   expect(errors).toEqual([]);
 });
