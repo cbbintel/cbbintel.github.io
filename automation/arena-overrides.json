@@ -1,0 +1,24 @@
+{
+  "150": {
+    "name": "Cameron Indoor Stadium",
+    "capacity": 9314,
+    "capacitySource": "Duke Athletics",
+    "capacityUrl": "https://goduke.com/documents/download/2026/11/4/Coastal_Carolina__11-05-26_.pdf",
+    "checked": "2026-12-05"
+  },
+  "153": {
+    "name": "Dean E. Smith Center",
+    "capacity": 21750,
+    "capacitySource": "UNC Athletics 2026\u201327 record book",
+    "capacityUrl": "https://goheels.com/documents/download/2026/10/27/26-27_M-Basketball_Record_Book.pdf",
+    "checked": "2026-12-05"
+  },
+  "152": {
+    "name": "Lenovo Center",
+    "capacity": null,
+    "capacitySource": "NC State Athletics renovation announcement",
+    "capacityUrl": "https://gopack.com/news/2026/2/9/mens-basketball-lenovo-center-to-upgrade-lower-bowl-ahead-of-2026-2027-nc-state-mens-basketball-season",
+    "capacityNote": "Renovation announced for 2026\u201327; exact current basketball capacity not verified.",
+    "checked": "2026-12-05"
+  }
+}

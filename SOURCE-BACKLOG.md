@@ -25,3 +25,32 @@ Keep this list with the repository; do not silently replace missing values with 
 - Team points ranks are calculated from the full published D-I schedule field, with tied competition ranking. They are not official NCAA tables.
 - Starter heuristic uses season GS and MPG, not recent starts. Recent-start feed remains open work.
 - Tests verify logic and real ESPN fixtures. A native browser visual review and the first nationwide GitHub player-collection run remain to be verified.
+
+
+
+## Queued UI update: implemented
+
+- Class sorting follows Freshman, Sophomore, Junior, Senior, Graduate; unknown remains last in both directions. Redshirt class labels are normalized.
+- Computer Rankings is the root landing page; Schedules & Comparison is the second navigation page. Old rankings.html remains a working alias.
+- Team headers remain sticky, with school primary color and secondary text. Contrast falls back to black/white where needed.
+- Home arenas are derived offline from the validated home-game schedule cache. All 365 cached teams had a primary home-arena name. Additional home venues are retained in venue-data.js.
+- Searchable, keyboard-accessible school selectors are used for the dedicated 2–4-team Head-to-Head page and existing schedule comparison.
+- Head-to-Head compares selected-team positions and available-field ranks; exactly two teams enables descriptive score forecasts and common opponents.
+- Series history has a 2–4-team pairing matrix, verified season range, last 5/10/20 filters, court/postseason records, streak and scored/allowed averages. No all-time claims.
+
+## Remaining source work
+
+| Priority | Item | Status / next step |
+|---|---|---|
+| High | Basketball seating capacities for the full field | Arena names are available; exact capacity is verified only for Duke and UNC in this package. Keep other capacities unverified. Confirm official school/venue pages, accounting for renovations and basketball configurations. |
+| High | Lenovo Center current capacity | Renovation changed the configuration for 2026–27. NC State announcement is linked; exact new capacity remains unverified. |
+| High | Adjusted offensive/defensive efficiency inputs | Existing published files contain ranks, not the full adjusted rating values. Show unavailable instead of presenting raw efficiency as adjusted. Add a validated complete-field metric import. |
+| High | Forecast historical testing and probabilities | Current forecast uses raw efficiency/pace where game counts align, otherwise scoring averages, with a configurable 3-point assumed home edge. No calibrated probability or confidence interval yet. Backtest with past-only inputs before adding these. |
+| Medium | Older series completeness | ESPN can omit seasons or return no events. Label verified year coverage, preserve errors, and cross-check school series archives before adding lifetime records. |
+| Medium | Arena collection runtime | A separate background metadata collection was blocked by automatic approval review after unrelated Visual Studio telemetry was detected. That path was abandoned. The implemented venue builder uses existing schedule files offline and makes no new network requests. |
+| Medium | Large team-profile payload | Consider per-team shards to reduce 34 MB profile downloads for mobile comparisons and team pages. |
+| Later | Actions runtime maintenance | Upgrade deprecated action runtimes after checking official compatible action versions. Existing warning does not prevent the current workflow. |
+
+## Validation of this package
+
+Logic tests cover class order, searchable picker keyboard/no-match/exclusion behavior, tied selected-team ranks, home-court/swap/low-sample forecast guards, historical season/postseason identity and missing-score guards, source-date cache sharing, real-data comparison UI, sourced capacity cards, navigation and asset references. Native browser visual review and first published run remain to be verified after installation.
