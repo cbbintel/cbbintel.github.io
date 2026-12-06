@@ -20,7 +20,7 @@ test('comparison expansion stays synchronized for two through four teams',async(
   await details.last().locator('summary').click();await expect(page.locator('.personnel-details[open]')).toHaveCount(0);
   await details.nth(1).locator('summary').focus();await page.keyboard.press('Enter');await expect(page.locator('.personnel-details[open]')).toHaveCount(4);
   await details.first().locator('summary').click();await page.selectOption('#compareCount','3');await expect(details).toHaveCount(3);await expect(page.locator('.personnel-details[open]')).toHaveCount(0);
-  await page.selectOption('#compareCount','2');await expect(page.locator('.personnel-counts')).toHaveCount(2);
+  await page.selectOption('#compareCount','2');await expect(page.locator('.personnel-counts:not(.draft-rounds)')).toHaveCount(2);
   await expect(page.locator('.draft-count').first()).toContainText('2027 draft consensus');
   for(const count of ['2','4']){await page.selectOption('#compareCount',count);for(const width of [1366,768,390,320]){await page.setViewportSize({width,height:768});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();}}
 });
@@ -39,7 +39,7 @@ test('personnel counts use full roster, reject uncertain matches and guard stale
   expect(s.watch.map(p=>p.name)).toEqual(['Three']);
   await page.evaluate(()=>{CBB_SUPPLEMENTS.rosterRecruitsSeason=2026;CBB_DRAFT_PROJECTIONS.year=2026;});await page.addScriptTag({url:'/comparison-personnel.js'});
   s=await summary();expect(s.recruitingAvailable).toBeFalsy();expect(s.draftAvailable).toBeFalsy();expect(s.picks).toEqual([]);
-  const card=await page.evaluate(()=>CBBPersonnel.card(CBB_DATA.teams[0]));expect(card).toContain('5-star <b>—</b>');expect(card).toContain('draft consensus: <b>—</b>');
+  const card=await page.evaluate(()=>CBBPersonnel.card(CBB_DATA.teams[0]));expect(card).toContain('5-star <b>—</b>');expect(card).toContain('Round 1 <b>—</b>');
   await page.evaluate(()=>{CBB_PROFILES.teams.test.roster.data.athletes=[];});await page.addScriptTag({url:'/comparison-personnel.js'});expect((await summary()).total).toBeNull();
 });
 
@@ -56,4 +56,31 @@ test('draft coverage treats missing picks, stale sources and future dates honest
   await page.addScriptTag({url:'/comparison-personnel.js'});
   s=await page.evaluate(()=>CBBPersonnel.summary(CBB_DATA.teams.find(t=>String(t.id)==='150')));
   expect(s.activeSources).toBe(0);expect(s.draftAvailable).toBeFalsy();expect(s.picks).toEqual([]);
+});
+
+test('star pills open all rating groups and return to the same comparison',async({page})=>{
+  await page.goto('/head-to-head.html?teams=150,153');const pill=page.locator('[data-personnel-team="150"][data-personnel-kind="stars"][data-personnel-group="5"]');
+  await pill.click();const panel=page.getByRole('dialog',{name:'Duke · High-school stars'});await expect(panel).toBeVisible();
+  for(const n of [5,4,3])await expect(panel.locator('#personnel-group-'+n)).toContainText(n+'-star players');
+  const expected=await page.evaluate(()=>CBBPersonnel.summary(CBB_DATA.teams.find(t=>String(t.id)==='150')));
+  for(const n of [5,4,3])expect(await panel.locator('#personnel-group-'+n).locator('..').locator('li').count()).toBe(expected.stars[n]);
+  expect((await new (require('@axe-core/playwright').default)({page}).include('#personnel-panel').analyze()).violations).toEqual([]);
+  for(const width of [1366,768,390,320]){await page.setViewportSize({width,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();await expect(panel.getByRole('button',{name:'← Back to comparison'})).toBeInViewport();}
+  await page.keyboard.press('Escape');await expect(panel).not.toBeVisible();await expect(pill).toBeFocused();expect(new URL(page.url()).searchParams.get('teams')).toBe('150,153');
+});
+
+test('either draft pill opens both rounds with mean picks and excludes single-source players',async({page})=>{
+  await page.goto('/head-to-head.html');
+  await page.evaluate(()=>{const team={id:'fixture',name:'Round Test'};CBB_DATA={meta:{season:2027},teams:[team]};CBB_PROFILES={season:2027,teams:{fixture:{roster:{data:{season:{year:2027},athletes:['First','Second','Watch','Boundary'].map((displayName,i)=>({id:String(i),displayName}))}}}}};CBB_DRAFT_PROJECTIONS.players=[['First','Round Test',10,20,30],['Second','Round Test',40,null,50],['Watch','Round Test',12,null,null],['Boundary','Round Test',30,null,31]];});
+  await page.addScriptTag({url:'/comparison-personnel.js'});
+  await page.evaluate(()=>{document.querySelector('#compareCards').innerHTML=CBBPersonnel.card(CBB_DATA.teams[0]);});
+  await expect(page.locator('[data-personnel-kind="draft"][data-personnel-group="1"]')).toHaveText('Round 1 1');
+  await expect(page.locator('[data-personnel-kind="draft"][data-personnel-group="2"]')).toHaveText('Round 2 2');
+  for(const n of [1,2]){const pill=page.locator('[data-personnel-kind="draft"][data-personnel-group="'+n+'"]');await pill.click();const panel=page.locator('#personnel-panel');await expect(panel).toBeVisible();
+    await expect(panel.locator('#personnel-group-1').locator('..')).toContainText('Consensus pick #20');
+    await expect(panel.locator('#personnel-group-2').locator('..')).toContainText('Consensus pick #45');
+    await expect(panel.locator('#personnel-group-2').locator('..')).toContainText('Consensus pick #30.5');
+    await expect(panel.getByRole('heading',{name:'Single-source watchlist'})).toBeVisible();
+    await panel.getByRole('button',{name:'← Back to comparison'}).click();await expect(pill).toBeFocused();
+  }
 });

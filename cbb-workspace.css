@@ -52,3 +52,12 @@ th>button{font:inherit;color:inherit;background:transparent;border:0;text-align:
 .cbb-shell .compareCards{align-items:start}.comparisonTeam .draft-count{margin-bottom:2px}
 
 body[data-directory=players] #directory-table th:first-child,body[data-directory=players] #directory-table td:first-child{min-width:180px}
+
+.personnel-counts>.personnel-pill{display:inline-flex;align-items:center;gap:8px;min-height:30px;padding:3px 8px;border:1px solid #a8b7ca;border-radius:5px;background:#f3f6fa;color:#243c5b;font:inherit;font-size:11px;cursor:pointer}
+.personnel-counts>.personnel-pill:hover{background:#e4edf9;border-color:#315d94}
+.personnel-pill:focus-visible{outline:3px solid #ea580c;outline-offset:2px}
+.personnel-player-list .personnel-group{flex:none;margin:0;padding:10px;border:1px solid #d6dfeb;border-radius:5px}
+.personnel-player-list h3{margin:0 0 8px;font-size:16px}
+.personnel-player-list li{margin:10px 0;overflow-wrap:anywhere;line-height:1.6}
+.personnel-player-list ul{padding-left:20px;margin:0}.personnel-player-list p{font-size:13px;line-height:1.5}
+.personnel-player-list a{color:#164c90;text-decoration:underline}

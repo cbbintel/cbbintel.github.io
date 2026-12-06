@@ -19,8 +19,8 @@
   const activeSources=sources.filter(s=>s.usable).length;
   const draftAvailable=Number(draft.year)===Number(D.meta?.season)&&Number.isFinite(checked)&&checked<=today&&sources.length===3&&new Set(sources.map(s=>s.id)).size===3&&activeSources>=2&&Array.isArray(draft.players);
   function summary(team){
-    const roster=rosters.get(String(team.id)),stars={3:0,4:0,5:0},picks=[],watch=[];let rated=0;
-    for(const p of roster||[]){const rating=recruiting.get(p.id);if(rating?.stars){rated++;if(rating.stars in stars)stars[rating.stars]++;}
+    const roster=rosters.get(String(team.id)),stars={3:0,4:0,5:0},starPlayers={3:[],4:[],5:[]},picks=[],watch=[];let rated=0;
+    for(const p of roster||[]){const rating=recruiting.get(p.id);if(rating?.stars){rated++;if(rating.stars in stars){stars[rating.stars]++;starPlayers[rating.stars].push({...p,...rating});}}
       if(!draftAvailable)continue;
       const sameName=(roster||[]).filter(x=>normalize(x.name)===normalize(p.name));
       const matches=draft.players.filter(x=>Array.isArray(x)&&x.length===5&&normalize(x[0])===normalize(p.name)&&[team.name,team.kenpomName].filter(Boolean).some(n=>school(n)===school(x[1])));
@@ -31,12 +31,14 @@
       (valid.length>=2?picks:watch).push(entry);
     }
     const sort=(a,b)=>b.sourceCount-a.sourceCount||a.average-b.average||a.name.localeCompare(b.name);
-    return {total:roster?.length??null,rated,stars,picks:picks.sort(sort),watch:watch.sort(sort),activeSources,recruitingAvailable,draftAvailable};
+    return {total:roster?.length??null,rated,stars,starPlayers,rounds:{1:picks.filter(p=>p.average<=30),2:picks.filter(p=>p.average>30)},picks:picks.sort(sort),watch:watch.sort(sort),activeSources,recruitingAvailable,draftAvailable};
   }
   function card(team){const s=summary(team),valid=s.total!==null&&s.recruitingAvailable;
-    return '<div class="personnel-counts" aria-label="Historical high school recruiting stars">'+[5,4,3].map(n=>'<span>'+n+'-star <b>'+(valid&&s.rated?s.stars[n]:'—')+'</b></span>').join('')+'</div>'
+    const button=(kind,value,label,count)=>'<button type="button" class="personnel-pill" data-personnel-team="'+esc(team.id)+'" data-personnel-kind="'+kind+'" data-personnel-group="'+value+'" aria-haspopup="dialog" aria-label="'+esc(team.name)+' '+label+': '+count+'; view team players">'+label+' <b>'+count+'</b></button>';
+    return '<div class="personnel-counts" aria-label="Historical high school recruiting stars">'+[5,4,3].map(n=>button('stars',n,n+'-star',valid&&s.rated?s.stars[n]:'—')).join('')+'</div>'
       +'<p class="teamFact personnel-coverage">CBBD HS ratings: '+(valid?s.rated+'/'+s.total+' matched · '+(s.total-s.rated)+' unknown':'unavailable')+'</p>'
-      +'<p class="teamFact draft-count">'+esc(draft.year||'Upcoming')+' draft consensus: <b>'+(s.total!==null&&s.draftAvailable?s.picks.length:'—')+'</b> (2+ sources) · '+esc(draft.checked||'no snapshot')+'</p>';
+      +'<div class="personnel-counts draft-rounds">'+[1,2].map(n=>button('draft',n,'Round '+n,s.total!==null&&s.draftAvailable?s.rounds[n].length:'—')).join('')+'</div>'
+      +'<p class="teamFact draft-count">'+esc(draft.year||'Upcoming')+' draft consensus · 2+ sources · '+esc(draft.checked||'no snapshot')+'</p>';
   }
   function details(team){const s=summary(team);
     const list=rows=>'<ul>'+rows.map(p=>'<li><a href="player.html?id='+encodeURIComponent(p.id)+'&amp;team='+encodeURIComponent(team.id)+'">'+esc(p.name)+'</a> · '+p.sourceCount+'/3 sources · mean listed pick '+Number(p.average.toFixed(1))+'<br>'+sources.map((source,i)=>esc(source.name)+': '+(p.positions[i]===null?'not verified'+(source.depth===30?' (R1 only)':''):'#'+p.positions[i])).join(' · ')+'</li>').join('')+'</ul>';
@@ -46,5 +48,32 @@
       +(s.draftAvailable&&s.total!==null?'<p><b>2+ source prospects</b></p>'+(s.picks.length?list(s.picks):'<p>No verified multi-source roster matches. This does not mean no future pros.</p>')+(s.watch.length?'<p><b>Single-source watchlist</b> · excluded from the consensus count</p>'+list(s.watch):''):'<p>Draft or current roster coverage unavailable.</p>')
       +'<p>'+sources.map(source=>'<a href="'+esc(source.url)+'" target="_blank" rel="noopener noreferrer">'+esc(source.name)+' — '+esc(source.author)+'</a> · published '+esc(source.date)+' · '+(source.usable?'verified':'unavailable or outside freshness window')+'<br>'+esc(source.note)).join('<br><br>')+'</p></div>';
   }
-  window.CBBPersonnel={summary,card,details};
+  let panel,trigger,previousOverflow;
+  const playerLink=(p,team)=>'<a href="player.html?id='+encodeURIComponent(p.id)+'&amp;team='+encodeURIComponent(team.id)+'">'+esc(p.name)+'</a>';
+  function open(teamId,kind,group,button){
+    const team=(D.teams||[]).find(t=>String(t.id)===String(teamId));if(!team)return;
+    if(!panel){
+      panel=document.createElement('dialog');panel.id='personnel-panel';panel.className='external-panel';panel.setAttribute('aria-labelledby','personnel-panel-title');document.body.append(panel);
+      const close=()=>{panel.close();document.body.style.overflow=previousOverflow;if(trigger?.isConnected)trigger.focus({preventScroll:true});};
+      panel.addEventListener('cancel',e=>{e.preventDefault();close();});
+      panel.addEventListener('click',e=>{if(e.target.closest('[data-personnel-close]'))close();});
+    }
+    const s=summary(team),available=s.total!==null&&(kind==='stars'?s.recruitingAvailable&&s.rated>0:s.draftAvailable);
+    let content='';
+    if(kind==='stars'){
+      content='<p>Historical CBBD composite high-school ratings for the current roster. '+s.rated+'/'+(s.total??'—')+' matched; '+(s.total===null?'unknown':s.total-s.rated)+' without verified ratings. Unmatched players are not treated as zero-star recruits.</p>';
+      content+=[5,4,3].map(n=>'<section class="personnel-group"><h3 id="personnel-group-'+n+'" tabindex="-1">'+n+'-star players ('+(available?s.stars[n]:'—')+')</h3>'+(available?(s.starPlayers[n].length?'<ul>'+s.starPlayers[n].slice().sort((a,b)=>(a.rank??Infinity)-(b.rank??Infinity)||a.name.localeCompare(b.name)).map(p=>'<li>'+playerLink(p,team)+' · HS rank '+(p.rank?'#'+p.rank:'unavailable')+(p.year?' · class of '+esc(p.year):'')+'</li>').join('')+'</ul>':'<p>No verified '+n+'-star matches.</p>'):'<p>Verified recruiting coverage unavailable.</p>')+'</section>').join('');
+    }else{
+      content='<p>'+esc(draft.year)+' draft · reviewed '+esc(draft.checked)+'. Counts require at least two sources. Consensus pick is the equal-weight mean of verified picks: 1–30 = Round 1; above 30 = Round 2. Fractional averages are retained; these are projections, not guaranteed selections.</p>';
+      content+=[1,2].map(n=>'<section class="personnel-group"><h3 id="personnel-group-'+n+'" tabindex="-1">Round '+n+' ('+(available?s.rounds[n].length:'—')+')</h3>'+(available?(s.rounds[n].length?'<ul>'+s.rounds[n].slice().sort((a,b)=>a.average-b.average).map(p=>'<li>'+playerLink(p,team)+' · <strong>Consensus pick #'+Number(p.average.toFixed(1))+'</strong> · '+p.sourceCount+'/3 sources<br>'+sources.map((source,i)=>esc(source.name)+': '+(p.positions[i]===null?'not verified'+(source.depth===30?' (R1 only)':''):'#'+p.positions[i])).join(' · ')+'</li>').join('')+'</ul>':'<p>No verified Round '+n+' consensus prospects.</p>'):'<p>Current draft coverage unavailable.</p>')+'</section>').join('');
+      if(available&&s.watch.length)content+='<section class="personnel-group"><h3>Single-source watchlist</h3><p>Not included in either round count.</p><ul>'+s.watch.map(p=>'<li>'+playerLink(p,team)+' · '+esc(sources[p.positions.findIndex(n=>n!==null)].name)+' #'+p.positions.find(n=>n!==null)+'</li>').join('')+'</ul></section>';
+      content+='<details><summary>Sources, dates and methodology</summary>'+details(team)+'</details>';
+    }
+    panel.innerHTML='<div class="external-panel-header"><button type="button" data-personnel-close>← Back to comparison</button><h2 id="personnel-panel-title">'+esc(team.name)+' · '+(kind==='stars'?'High-school stars':'NBA draft outlook')+'</h2></div><div class="external-panel-content personnel-player-list">'+content+'</div>';
+    trigger=button;previousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';panel.showModal();
+    panel.querySelector('#personnel-group-'+group)?.focus();
+  }
+  window.CBBPersonnel={summary,card,details,open};
+  if(!window.cbbPersonnelClickBound){document.addEventListener('click',e=>{const button=e.target.closest?.('[data-personnel-team]');if(button)window.CBBPersonnel.open(button.dataset.personnelTeam,button.dataset.personnelKind,button.dataset.personnelGroup,button);});window.cbbPersonnelClickBound=true;}
+
 })();
