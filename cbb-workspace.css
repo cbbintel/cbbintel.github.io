@@ -44,5 +44,11 @@ th>button{font:inherit;color:inherit;background:transparent;border:0;text-align:
 .live-checkbox input:focus-visible{outline:2px solid #1455b5;outline-offset:3px}.live-kenpom{font-weight:700;color:#475569}
 .player-recruit-badge{display:inline-block;margin-left:6px;font-size:11px;color:#4b5563;white-space:nowrap}
 .conference-summary{font-weight:600;padding:8px 0}
+.comparisonTeam .personnel-counts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin:3px 0 0}
+.personnel-counts>span{display:inline-flex;align-items:center;gap:8px;padding:2px 7px;border:1px solid #d6dfeb;border-radius:4px;background:#f3f6fa;color:#34465e;font-size:11px}
+.personnel-counts b{color:#162b47;font-size:13px}
+.comparisonTeam .personnel-method{font-size:11px;line-height:1.5;border-top:1px solid #d6dfeb;margin-top:8px;padding-top:4px;overflow-wrap:anywhere}
+.personnel-method p{margin:6px 0}.personnel-method ul{padding-left:18px;margin:6px 0}
+.cbb-shell .compareCards{align-items:start}.comparisonTeam .draft-count{margin-bottom:2px}
 
 body[data-directory=players] #directory-table th:first-child,body[data-directory=players] #directory-table td:first-child{min-width:180px}
