@@ -85,7 +85,7 @@ test('shared navigation loads on all existing entry points',async({page})=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   for(const path of ['/index.html','/rankings.html','/head-to-head.html','/team.html?id=150','/player.html?id=5347090&team=150']){
     await page.goto(path);await expect(page.getByRole('navigation',{name:'Main navigation'})).toBeVisible();
-    await expect(page.locator('.cbb-global a')).toHaveCount(6);
+    await expect(page.locator('.cbb-global a')).toHaveCount(7);
     await expect(page.locator('.brand-version')).toHaveText('2.2');
   }
   expect(errors).toEqual([]);
