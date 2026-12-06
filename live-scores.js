@@ -3,7 +3,7 @@
   const U=CBBUI,section=U.el('section'),title=U.el('h2','Live scoreboard'),tools=U.el('div',null,'directory-tools'),cards=U.el('div',null,'live-score-grid'),status=U.el('p',null,'note'),pause=U.el('button','Pause updates'),refresh=U.el('button','Refresh now');
   const top=U.el('input'),fav=U.el('input');top.type=fav.type='checkbox';top.id='live-top25';fav.id='live-favorites';
   for(const [input,text] of [[top,'Top 25 (ESPN scoreboard rank)'],[fav,'Favorite teams']]){const l=U.el('label');l.append(input,document.createTextNode(text));tools.append(l);}
-  tools.append(pause,refresh);status.setAttribute('role','status');section.append(title,tools,status,cards);document.getElementById('directory').before(section);
+  tools.append(pause,refresh);status.setAttribute('role','status');const shared=document.querySelector('#directory .directory-tools');section.append(title,shared,tools,status,cards);document.getElementById('directory').before(section);document.querySelector('#directory h2').textContent='Collected season results';
   let events=[],timer,paused=false,busy=false,updated=null,failed=false,generation=0;
   const search=document.getElementById('directory-search'),conf=document.getElementById('directory-conf'),date=document.getElementById('score-date');
   const teamFor=c=>CBB_DATA.teams.find(t=>String(t.id)===String(c.team.id));
