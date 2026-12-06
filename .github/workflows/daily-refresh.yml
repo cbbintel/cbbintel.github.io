@@ -1,0 +1,57 @@
+name: Refresh basketball data and publish
+on:
+  schedule:
+    - cron: '30 11 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: cbb-pages
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install collector dependencies
+        run: python -m pip install requests pandas lxml Brotli
+      - name: Collect validated schedules, rankings and team profiles
+        run: python automation/refresh.py
+      - name: Save refreshed data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add schedule-data.js ranking-data.js team-profiles.js
+          if ! git diff --cached --quiet; then
+            git commit -m "Refresh basketball data"
+            git push
+          fi
+      - name: Prepare website files only
+        run: |
+          mkdir _site
+          cp *.html *.js *.css _site/
+          if [ -f .nojekyll ]; then cp .nojekyll _site/; fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: refresh
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy refreshed website
+        id: deployment
+        uses: actions/deploy-pages@v4
