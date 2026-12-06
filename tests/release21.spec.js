@@ -7,7 +7,7 @@ test('all workspaces, responsive fit and accessibility',async({page})=>{
   for(const path of ['/index.html','/team.html?id=150','/player.html?id=5347090&team=150','/head-to-head.html','/teams.html','/players.html','/scores.html','/conferences.html']){
     await page.goto(path);await expect(page.locator('.brand-version')).toHaveText('2.2');
     if(process.env.CBB_SCREENSHOTS&&['/index.html','/team.html?id=150'].includes(path)){await page.setViewportSize({width:1440,height:1000});await page.screenshot({path:pathModule.join(process.env.CBB_SCREENSHOTS,path.includes('team')?'team-desktop.png':'rankings-desktop.png')});}
-    for(const width of [1920,1366,768,390,320]){await page.setViewportSize({width,height:900});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path+' at '+width).toBeTruthy();}
+    for(const width of [1920,1366,768,390,320]){await page.setViewportSize({width,height:900});const overflow=await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth?[]:[...document.querySelectorAll('body *')].filter(n=>!n.closest('.scroll,.stats-scroll,.comparisonScroll')&&n.getBoundingClientRect().right>innerWidth).slice(0,15).map(n=>({tag:n.tagName,id:n.id,classes:n.className,right:n.getBoundingClientRect().right})).concat([{documentWidth:document.documentElement.scrollWidth}]));expect(overflow,path+' at '+width).toEqual([]);}
     await page.setViewportSize({width:1440,height:1000});
     for(const tab of await page.getByRole('tab').all()){await tab.click();await expect(tab).toHaveAttribute('aria-selected','true');}
     const a=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();expect(a.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)})),path).toEqual([]);
