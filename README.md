@@ -23,3 +23,12 @@ Broader verified school facts, G League/overseas rosters, reliable historical ra
 ### Validation
 
 `npm test` covers desktop/laptop/mobile widths, keyboard navigation, accessibility, filters, downloads, table preferences, source-consistent metrics, unique conference records, scoreboard failure handling, and comparison fit. `python -m unittest discover -s tests -p test_collectors.py` checks history preservation/composite ties and secret-free cached behavior. Core collection still rejects incomplete schedule refreshes before replacing the existing data files.
+
+
+### Queued directory and scoreboard improvements
+
+Directory sorting now uses all filtered records before pagination, resets to the first page on sort, and preserves the order on subsequent pages. Players support source-provided class/position filters and sortable regular-season minutes, starts, games, rebounds, assists, blocks, turnovers and three-point totals/percentage. Zero three-point attempts display an unavailable percentage.
+
+The scoreboard prefixes school names with the collected KenPom rank (distinct from the ESPN Top 25 filter) and uses compact, labeled checkboxes. Conference matchups orient every row and aggregate win percentage to the selected conference; each completed interconference game counts once.
+
+Historical HS composite recruiting ranks/stars come from CBBD, cached weekly with one additional request. The retained window is the nine recruiting classes preceding the season-ending year. Current players are matched only when the normalized full name is unique in both sources and the original commitment school matches the current school name or its existing KenPom alias. Transfers, unmatched aliases and ambiguous records are left unavailable. No cross-provider athlete IDs are assumed equivalent. Incoming recruits remain a separate dataset.

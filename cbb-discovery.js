@@ -6,6 +6,7 @@
   const teamLink=t=>{const a=el('a',t.name);a.href='team.html?id='+encodeURIComponent(t.id);return a;};
   function table(headers,rows,options={}){
     const t=el('table'),head=t.createTHead().insertRow(),body=t.createTBody();
+    if(options.id)t.id=options.id;
     const key=options.key,stored=key?prefs.read('cbb.sort.'+key):null;
     let column=stored?.column??options.column??-1,descending=stored?.descending??options.descending??false;
     const value=x=>x instanceof Node?(x.dataset.sortValue??x.textContent):x;
@@ -13,11 +14,13 @@
     function draw(){
       const sorted=rows.map((row,index)=>({row,index}));
       if(column>=0)sorted.sort((a,b)=>{const x=value(a.row[column]),y=value(b.row[column]);if(missing(x)||missing(y))return missing(x)===missing(y)?a.index-b.index:missing(x)?1:-1;const comparison=typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),undefined,{numeric:true,sensitivity:'base'});return (descending?-1:1)*comparison||a.index-b.index;});
-      body.replaceChildren();sorted.forEach(({row})=>{const tr=body.insertRow();row.forEach(x=>{const c=tr.insertCell();if(x instanceof Node)c.append(x);else c.textContent=x??'—';});});
+      const pageSize=options.pageSize||Math.max(1,rows.length),pageCount=Math.max(1,Math.ceil(rows.length/pageSize));options.pageIndex=Math.min(options.pageIndex||0,pageCount-1);
+      options.onPageChange?.({page:options.pageIndex,total:rows.length,pageSize});
+      body.replaceChildren();sorted.slice(options.pageIndex*pageSize,(options.pageIndex+1)*pageSize).forEach(({row})=>{const tr=body.insertRow();row.forEach(x=>{const c=tr.insertCell();if(x instanceof Node)c.append(x);else c.textContent=x??'—';});});
       if(!rows.length){const c=body.insertRow().insertCell();c.colSpan=headers.length;c.textContent='No matching records in this snapshot.';}
       [...head.cells].forEach((th,i)=>{th.setAttribute('aria-sort',i===column?(descending?'descending':'ascending'):'none');th.firstChild.textContent=headers[i].replace(/\s*[↑↓↕]$/,'')+(i===column?(descending?' ↓':' ↑'):' ↕');});
     }
-    headers.forEach((h,i)=>{const th=el('th'),button=el('button',h);button.type='button';th.scope='col';button.onclick=()=>{descending=column===i?!descending:false;column=i;if(key)prefs.save('cbb.sort.'+key,{column,descending});draw();};th.append(button);head.append(th);});draw();return t;
+    headers.forEach((h,i)=>{const th=el('th'),button=el('button',h);button.type='button';th.scope='col';button.onclick=()=>{descending=column===i?!descending:false;column=i;options.pageIndex=0;if(key)prefs.save('cbb.sort.'+key,{column,descending});draw();};th.append(button);head.append(th);});t.setPage=index=>{options.pageIndex=Math.max(0,index);draw();};draw();return t;
   }
   function setContext(items){const nav=document.getElementById('cbb-navigation');nav.setAttribute('aria-label','Page contents');nav.replaceChildren(el('span','ON THIS PAGE','nav-caption'));for(const [id,label] of items){const a=el('a');a.href='#'+id;a.title=label;a.setAttribute('aria-label',label);a.append(el('span','•','context-icon'),el('span',label));a.onclick=e=>{const tab=document.getElementById('workspace-tab-'+id)||document.getElementById('tab-'+id);if(tab){e.preventDefault();tab.click();history.replaceState(null,'','#'+id);}else if(id==='methodology'){e.preventDefault();(document.getElementById('open-health')||document.querySelector('[data-methodology]'))?.click();}};nav.append(a);}const update=id=>nav.querySelectorAll('a').forEach(a=>{if(a.hash==='#'+id)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');});document.addEventListener('cbb:tab',e=>update(e.detail));window.addEventListener('hashchange',()=>update(location.hash.slice(1)));update(location.hash.slice(1)||items[0]?.[0]);nav.append(el('p','Men’s Division I · Source-driven. Coverage-aware.','nav-footnote'));}
   let loading;

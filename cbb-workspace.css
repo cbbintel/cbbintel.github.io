@@ -37,3 +37,12 @@ th>button{font:inherit;color:inherit;background:transparent;border:0;text-align:
 .score-team-pill strong{white-space:nowrap}
 .score-team-winner{background:#e6f4ec;border-color:#a8d5b9;color:#145c35}
 .score-team-loser{background:#fff0ef;border-color:#e5b6b2;color:#942b25}
+
+/* Compact visual checkboxes retain a generous clickable label. */
+.cbb-shell .directory-tools .live-checkbox{display:inline-flex;flex-direction:row;align-items:center;gap:7px;min-height:44px;cursor:pointer;margin:0}
+.cbb-shell .directory-tools .live-checkbox input[type=checkbox]{width:16px;height:16px;min-width:16px;min-height:16px;margin:0;padding:0;flex:0 0 16px;accent-color:#d64b00}
+.live-checkbox input:focus-visible{outline:2px solid #1455b5;outline-offset:3px}.live-kenpom{font-weight:700;color:#475569}
+.player-recruit-badge{display:inline-block;margin-left:6px;font-size:11px;color:#4b5563;white-space:nowrap}
+.conference-summary{font-weight:600;padding:8px 0}
+
+body[data-directory=players] #directory-table th:first-child,body[data-directory=players] #directory-table td:first-child{min-width:180px}
