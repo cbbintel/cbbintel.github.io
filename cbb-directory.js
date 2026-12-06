@@ -13,7 +13,21 @@
     }else if(mode==='players'){
       headers=['Player','School','Position','Class','PPG','Games'];rows=U.playerRows().filter(p=>(!conf.value||p.team.conf===conf.value)&&(p.name+' '+p.team.name).toLowerCase().includes(q.value.toLowerCase())).sort((a,b)=>a.name.localeCompare(b.name)).map(p=>{const a=U.el('a',p.name);a.href='player.html?id='+encodeURIComponent(p.id)+'&team='+encodeURIComponent(p.team.id);return [a,U.teamLink(p.team),p.position,p.className,Number.isFinite(p.stats?.avgPoints)?p.stats.avgPoints.toFixed(1):null,p.stats?.gamesPlayed];});
     }else if(mode==='scores'){
-      headers=['Date','Team','Opponent','Venue','Result'];const seen=new Set();rows=(D.data||[]).filter(g=>{if(!window.CBBAnalytics.completed(g))return false;const key=g[1]+'|'+[g[0],g[2]].sort().join('|');if(seen.has(key))return false;seen.add(key);const a=teams.find(t=>t.name===g[0]),b=teams.find(t=>t.name===g[2]);return (!conf.value||a?.conf===conf.value||b?.conf===conf.value)&&(g[0]+' '+g[2]).toLowerCase().includes(q.value.toLowerCase())&&(!document.getElementById('score-date').value||g[1]===document.getElementById('score-date').value);}).sort((a,b)=>b[1].localeCompare(a[1])).map(g=>[g[1],U.teamLink(teams.find(t=>t.name===g[0])),teams.find(t=>t.name===g[2])?U.teamLink(teams.find(t=>t.name===g[2])):g[2],g[3],g[6]]);
+      headers=['Date','Team · score','Opponent · score','Venue','Game'];const seen=new Set();rows=(D.data||[]).filter(g=>{if(!window.CBBAnalytics.completed(g))return false;const key=g[1]+'|'+[g[0],g[2]].sort().join('|');if(seen.has(key))return false;seen.add(key);const a=teams.find(t=>t.name===g[0]),b=teams.find(t=>t.name===g[2]);return (!conf.value||a?.conf===conf.value||b?.conf===conf.value)&&(g[0]+' '+g[2]).toLowerCase().includes(q.value.toLowerCase())&&(!document.getElementById('score-date').value||g[1]===document.getElementById('score-date').value);}).sort((a,b)=>b[1].localeCompare(a[1])).map(g=>{
+        const result=g[6].match(/^([WL])\s+(\d+)\s*[–—-]\s*(\d+)(.*)$/),query=q.value.trim().toLowerCase();
+        // Keep a uniquely matched team on the left, regardless of stored perspective.
+        const flip=query&&!g[0].toLowerCase().includes(query)&&g[2].toLowerCase().includes(query);
+        function pill(name,score,won){
+          const team=teams.find(t=>t.name===name),box=U.el('span',null,'score-team-pill '+(won?'score-team-winner':'score-team-loser'));
+          box.append(U.el('strong',won?'W':'L'),team?U.teamLink(team):U.el('span',name),U.el('strong',score));
+          box.setAttribute('aria-label',name+': '+(won?'Win':'Loss')+', '+score+' points');return box;
+        }
+        const ownWin=result[1]==='W',a=pill(g[0],result[2],ownWin),b=pill(g[2],result[3],!ownWin);
+        const event=D.eventIds?.[JSON.stringify(g.slice(0,3))],game=U.el(/^\d+$/.test(event||'')?'a':'span','Final'+(result[4]||'')+(/^\d+$/.test(event||'')?' · Box score':''));
+        if(game.tagName==='A')game.href='https://www.espn.com/mens-college-basketball/boxscore/_/gameId/'+event;
+        const venue=flip?({Home:'Away',Away:'Home'}[g[3]]||g[3]):g[3];
+        return [g[1],flip?b:a,flip?a:b,venue,game];
+      });
     }else{
       headers=['Conference','Schools','Team-games','Nonconf wins','Nonconf losses','Avg opponent KP','Rank coverage'];rows=window.CBBAnalytics.conferences(D.data||[]).filter(r=>(!conf.value||r[0]===conf.value)&&r[0].toLowerCase().includes(q.value.toLowerCase()));
     }
