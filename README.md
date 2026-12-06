@@ -1,6 +1,10 @@
 # cbb-intelligence
 National College Basketball Intelligence — Rankings, Schedules, Team Statistics and Analytics
 
+### External source slide-over
+
+Ordinary external HTTP(S) link clicks open a responsive source drawer over the current page. Close, Escape and browser Back return to the preserved workspace, with keyboard focus restored. Ctrl/Cmd-click, explicit downloads and internal navigation retain normal behavior. ESPN men's basketball box score, Gamecast and matchup links use the public summary feed to show status, scores, player box scores and team totals directly, with manual refresh and failure recovery. Other HTTPS pages use a sandboxed iframe with a persistent Open original (new tab) option. Some publishers block embedding or sign-in within frames; those restrictions cannot be bypassed, and browser security prevents reliably detecting every blocked frame. HTTP-only pages use the fallback instead of a mixed-content frame. No third-party article text is scraped or republished; collectors and API secrets are unchanged.
+
 ## CBB Intel 2.2
 
 Includes sortable disagreement and analytical tables; shared schedule rank source, played/remaining, date and conference filters; shareable schedule links; conference-versus-conference records; summary CSV exports; compact comparisons; expanded team overviews; roster height/weight; collected ranking histories; live ESPN score cards with favorites and pause/refresh; current NBA alumni with season salary coverage; and optional CBBD recruiting and draft supplements.
