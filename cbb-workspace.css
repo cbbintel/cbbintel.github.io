@@ -61,3 +61,16 @@ body[data-directory=players] #directory-table th:first-child,body[data-directory
 .personnel-player-list li{margin:10px 0;overflow-wrap:anywhere;line-height:1.6}
 .personnel-player-list ul{padding-left:20px;margin:0}.personnel-player-list p{font-size:13px;line-height:1.5}
 .personnel-player-list a{color:#164c90;text-decoration:underline}
+
+/* OmniStats platform identity: keep school content and team themes independent. */
+.cbb-appbar,.cbb-sidebar{font-family:Arial,'Segoe UI',sans-serif}
+.cbb-appbar .cbb-brand{font-family:Arial,'Segoe UI',sans-serif;font-size:18px;letter-spacing:.3px;gap:8px;flex-shrink:0}
+.cbb-brand .omnistats-logo{display:block;width:36px;height:36px;flex-shrink:0}
+.cbb-brand .omnistats-wordmark{font-weight:700}
+.cbb-brand strong{color:#41cfb2}
+.cbb-global a:hover,.cbb-global a[aria-current]{box-shadow:inset 0 -3px #41cfb2}
+.cbb-sidebar a[aria-current]{border-left-color:#41cfb2}
+.cbb-shell>header:not(.teamTopHeader) h1{font-family:Arial,'Segoe UI',sans-serif;font-size:23px;line-height:1.2}
+.cbb-appbar .global-search-button{font-family:Arial,'Segoe UI',sans-serif}
+@media(max-width:1100px){.cbb-appbar .cbb-brand{font-size:16px;gap:6px}}
+@media(max-width:380px){.cbb-appbar .cbb-brand{font-size:14px;gap:4px}.cbb-brand .omnistats-logo{width:30px;height:30px}.cbb-appbar .global-search-button{padding:4px 8px}}

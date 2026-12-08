@@ -16,7 +16,7 @@
   bar.className = 'cbb-appbar';
   bar.setAttribute('role','banner');
   document.querySelector('body > header')?.setAttribute('role','group');
-  bar.innerHTML = `<a class="skip-link" href="#${main.id}">Skip to content</a><button id="toggle-navigation" type="button" aria-controls="cbb-navigation" aria-label="Toggle navigation">${icon('M4 6h16M4 12h16M4 18h16')}</button><a class="cbb-brand" href="index.html"><span class="brand-ball" aria-hidden="true">◉</span> CBB <strong>INTEL</strong><span class="brand-version">2.0</span></a><span class="cbb-season"></span><span class="cbb-tagline">COLLEGE BASKETBALL INTELLIGENCE</span>`;
+  bar.innerHTML = `<a class="skip-link" href="#${main.id}">Skip to content</a><button id="toggle-navigation" type="button" aria-controls="cbb-navigation" aria-label="Toggle navigation">${icon('M4 6h16M4 12h16M4 18h16')}</button><a class="cbb-brand" href="index.html" aria-label="OmniStats AI home"><img class="omnistats-logo" src="omnistats-logo.svg" width="36" height="36" alt=""><span class="omnistats-wordmark">OMNISTATS <strong>AI</strong></span><span class="brand-version">2.0</span></a><span class="cbb-season"></span><span class="cbb-tagline">COLLEGE BASKETBALL INTELLIGENCE</span>`;
   const side = document.createElement('nav');
   side.id = 'cbb-navigation';
   side.className = 'cbb-sidebar';
