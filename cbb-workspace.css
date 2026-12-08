@@ -74,3 +74,8 @@ body[data-directory=players] #directory-table th:first-child,body[data-directory
 .cbb-appbar .global-search-button{font-family:Arial,'Segoe UI',sans-serif}
 @media(max-width:1100px){.cbb-appbar .cbb-brand{font-size:16px;gap:6px}}
 @media(max-width:380px){.cbb-appbar .cbb-brand{font-size:14px;gap:4px}.cbb-brand .omnistats-logo{width:30px;height:30px}.cbb-appbar .global-search-button{padding:4px 8px}}
+
+/* Platform accents; school page content retains its own visual identity. */
+.cbb-shell:not([data-page="team.html"]){--accent:#087f72}
+.cbb-shell:not([data-page="team.html"]) .primary{background:#087f72;border-color:#087f72}
+.cbb-shell:not([data-page="team.html"]) .personnel-pill:focus-visible{outline-color:#087f72}

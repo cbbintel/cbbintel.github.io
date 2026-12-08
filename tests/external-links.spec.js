@@ -13,15 +13,15 @@ test('box scores open in a drawer and close without losing directory state',asyn
  await page.goto('/scores.html');await page.fill('#directory-search','Duke');const before=page.url();const a=await link(page,'https://www.espn.com/mens-college-basketball/boxscore/_/gameId/401926138');
  await a.click();const panel=page.getByRole('dialog',{name:'Game details & box score'});await expect(panel).toBeVisible();await expect(panel.getByText('W · 89',{exact:true})).toBeVisible();await expect(panel.getByText('L · 81',{exact:true})).toBeVisible();await expect(panel.getByText('Braden Huff',{exact:true})).toBeVisible();await expect(panel.getByText('DNP',{exact:true})).toBeVisible();expect(page.url()).toBe(before);
  expect((await new AxeBuilder({page}).include('#external-panel').analyze()).violations).toEqual([]);
- for(const width of [1366,768,390,320]){await page.setViewportSize({width,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();await expect(panel.getByRole('button',{name:'← Back to CBB Intel'})).toBeInViewport();}
- await panel.getByRole('button',{name:'← Back to CBB Intel'}).click();await expect(panel).not.toBeVisible();await expect(page.locator('#directory-search')).toHaveValue('Duke');await expect(a).toBeFocused();
+ for(const width of [1366,768,390,320]){await page.setViewportSize({width,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();await expect(panel.getByRole('button',{name:'← Back to OmniStats AI'})).toBeInViewport();}
+ await panel.getByRole('button',{name:'← Back to OmniStats AI'}).click();await expect(panel).not.toBeVisible();await expect(page.locator('#directory-search')).toHaveValue('Duke');await expect(a).toBeFocused();
  await a.click();await expect(panel).toBeVisible();await page.goBack();await expect(panel).not.toBeVisible();await expect(page.locator('#directory-search')).toHaveValue('Duke');
  await a.click();await expect(panel).toBeVisible();await page.keyboard.press('Escape');await expect(panel).not.toBeVisible();await expect(a).toBeFocused();
 });
 test('general sources embed with an explicit new-tab fallback, including comparison sources',async({page})=>{
  await page.route('https://example.org/source',r=>r.fulfill({contentType:'text/html',body:'<h1>Embedded source</h1>'}));await page.goto('/teams.html');
  const a=await link(page,'https://example.org/source');await a.click();const panel=page.locator('#external-panel');await expect(panel.locator('iframe')).toHaveAttribute('src','https://example.org/source');await expect(panel.getByText(/Some websites block/)).toBeVisible();await expect(panel.getByRole('link',{name:'Open original website in a new tab'})).toHaveAttribute('target','_blank');
- await panel.getByRole('button',{name:'← Back to CBB Intel'}).click();await expect(panel).not.toBeVisible();await expect(panel.locator('iframe')).toHaveCount(0);
+ await panel.getByRole('button',{name:'← Back to OmniStats AI'}).click();await expect(panel).not.toBeVisible();await expect(panel.locator('iframe')).toHaveCount(0);
  await page.goto('/head-to-head.html');await page.locator('.personnel-details summary').first().click();const source=page.locator('.personnel-method a').filter({hasText:'ESPN'}).first();await source.click();await expect(panel).toBeVisible();await page.keyboard.press('Escape');await expect(source).toBeFocused();await expect(page.locator('.personnel-details[open]')).toHaveCount(2);
 });
 test('external sources return to an already open methodology drawer',async({page})=>{
