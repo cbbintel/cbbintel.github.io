@@ -10,13 +10,14 @@
   body.classList.add('cbb-shell');
   main.id ||= 'main-content';
   const current = location.pathname.split('/').pop() || 'index.html';
+  body.dataset.page = current;
   const links = [['index.html','Rankings','M4 18V10m8 8V4m8 14v-6'],['schedules.html','Schedules','M4 5h16v15H4zM4 10h16M8 3v4m8-4v4'],['head-to-head.html','Head-to-head','M3 7h15l-4-4m7 14H6l4 4']];
   const icon = path => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="${path}"/></svg>`;
   const bar = document.createElement('div');
   bar.className = 'cbb-appbar';
   bar.setAttribute('role','banner');
   document.querySelector('body > header')?.setAttribute('role','group');
-  bar.innerHTML = `<a class="skip-link" href="#${main.id}">Skip to content</a><button id="toggle-navigation" type="button" aria-controls="cbb-navigation" aria-label="Toggle navigation">${icon('M4 6h16M4 12h16M4 18h16')}</button><a class="cbb-brand" href="index.html" aria-label="OmniStats AI home"><img class="omnistats-logo" src="omnistats-logo.svg" width="36" height="36" alt=""><span class="omnistats-wordmark">OMNISTATS <strong>AI</strong></span><span class="brand-version">2.0</span></a><span class="cbb-season"></span><span class="cbb-tagline">COLLEGE BASKETBALL INTELLIGENCE</span>`;
+  bar.innerHTML = `<a class="skip-link" href="#${main.id}">Skip to content</a><button id="toggle-navigation" type="button" aria-controls="cbb-navigation" aria-label="Toggle navigation">${icon('M4 6h16M4 12h16M4 18h16')}</button><a class="cbb-brand" href="index.html" aria-label="OmniStats AI home"><img class="omnistats-logo" src="omnistats-logo.svg" width="36" height="36" alt=""><span class="omnistats-wordmark">OMNISTATS <strong>AI</strong></span><span class="brand-version">2.0</span></a><span class="cbb-season"></span><span class="cbb-tagline">OMNISTATS AI · BASKETBALL ANALYTICS</span>`;
   const side = document.createElement('nav');
   side.id = 'cbb-navigation';
   side.className = 'cbb-sidebar';

@@ -7,7 +7,7 @@
   function build(){
     if(panel)return;
     panel=el('dialog',null,'external-panel');panel.id='external-panel';panel.setAttribute('aria-labelledby','external-panel-title');
-    const bar=el('div',null,'external-panel-header');closeButton=el('button','← Back to CBB Intel');closeButton.type='button';
+    const bar=el('div',null,'external-panel-header');closeButton=el('button','← Back to OmniStats AI');closeButton.type='button';
     heading=el('h2','Source page');heading.id='external-panel-title';source=el('p',null,'external-source');
     const actions=el('div',null,'external-panel-actions');original=el('a','Open original ↗');original.target='_blank';original.rel='noopener noreferrer';original.dataset.externalOriginal='';original.setAttribute('aria-label','Open original website in a new tab');
     refresh=el('button','Refresh box score');refresh.type='button';refresh.hidden=true;refresh.onclick=()=>loadGame(current);
@@ -22,7 +22,7 @@
     build();current=url;generation++;controller?.abort();content.replaceChildren();original.href=url.href;source.textContent=url.hostname;heading.textContent='Source page';refresh.hidden=true;
     if(!panel.open){previousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';panel.showModal();closeButton.focus();if(push){marker='source-'+Date.now()+'-'+generation;try{history.pushState({...history.state,[historyKey]:marker},'',location.href);}catch{marker=null;}}}
     const game=gameId(url);if(game){heading.textContent='Game details & box score';refresh.hidden=false;loadGame(url);return;}
-    const note=el('p','Some websites block embedded viewing or require sign-in. If the page is blank or unavailable, use Open original; CBB Intel stays open here.','external-embed-note');content.append(note);
+    const note=el('p','Some websites block embedded viewing or require sign-in. If the page is blank or unavailable, use Open original; OmniStats AI stays open here.','external-embed-note');content.append(note);
     if(url.protocol!=='https:'){content.append(el('p','This source uses an unsecured connection and cannot be embedded here. Use Open original to visit it.'));return;}
     const frame=el('iframe');frame.title='External page from '+url.hostname;frame.referrerPolicy='no-referrer';frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms');frame.src=url.href;content.append(frame);
   }
@@ -44,7 +44,7 @@
     const id=gameId(url);if(!id)return;const own=++generation;controller?.abort();controller=new AbortController();const local=controller;refresh.disabled=true;
     const note=el('p','Loading ESPN game details…');note.setAttribute('role','status');content.replaceChildren(note);
     try{const response=await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/summary?event='+id,{signal:AbortSignal.any([local.signal,AbortSignal.timeout(15000)])});if(!response.ok)throw Error('Feed unavailable');const data=await response.json();if(own!==generation||!panel.open)return;if(String(data.header?.id)!==id)throw Error('Unexpected game');content.replaceChildren(renderGame(data));}
-    catch{if(own===generation&&panel.open){note.textContent='ESPN game details could not be loaded. Try Refresh box score or Open original. Your CBB Intel page is still here.';content.replaceChildren(note);}}
+    catch{if(own===generation&&panel.open){note.textContent='ESPN game details could not be loaded. Try Refresh box score or Open original. Your OmniStats AI page is still here.';content.replaceChildren(note);}}
     finally{if(own===generation)refresh.disabled=false;}
   }
   document.addEventListener('click',e=>{
