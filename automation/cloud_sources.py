@@ -145,11 +145,7 @@ def get(url):
         url = urljoin(url,r.headers.get('Location',''))
     else: raise ValueError('Too many source redirects')
     r.raise_for_status()
-    if r.headers.get('Content-Encoding', '').lower() == 'br' and not r.content.lstrip().startswith((b'<', b'{', b'[')):
-        try: import brotli
-        except ImportError: raise ValueError('Brotli decoder missing. Run: python -m pip install Brotli')
-        r._content = brotli.decompress(r.content)
-        r.encoding = 'utf-8'
+    # requests decodes Content-Encoding (including Brotli) before exposing content.
     return r
 
 
@@ -531,4 +527,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
