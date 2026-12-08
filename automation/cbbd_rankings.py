@@ -17,7 +17,7 @@ def parse(rows, season, kind):
         name = row.get('team')
         if name == 'Miami' and row.get('conference') == 'ACC': name = 'Miami FL'
         if name == 'New Orleans': name = 'LSU New Orleans'
-        if name in ('St. Thomas (Minnesota)', 'St. Thomas Minnesota'): name = 'St. Thomas'
+        if school_key(name) == 'statethomasminnesota': name = 'St. Thomas'
         if not isinstance(name, str) or not name or name in names:
             raise ValueError('Missing or duplicate CBBD team')
         names.add(name)
