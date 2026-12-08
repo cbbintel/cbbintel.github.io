@@ -44,7 +44,13 @@
       }card.append(teams);
       const venue=competition.venue;if(venue?.fullName){const location=[venue.address?.city,venue.address?.state||venue.address?.country].filter(Boolean).join(', ');card.append(U.el('p',venue.fullName+(location?' · '+location:''),'score-venue'));}
       const odds=competition.odds?.[0];if(odds&&(odds.details||Number.isFinite(odds.overUnder))){card.append(U.el('p',[odds.details?'Spread: '+odds.details:null,Number.isFinite(odds.overUnder)?'Total: '+odds.overUnder:null,odds.provider?.displayName||odds.provider?.name].filter(Boolean).join(' · '),'score-odds'));}
-      const link=e.links?.find(l=>l.rel?.includes(complete?'boxscore':'live')&&/^https:\/\/(www\.)?espn\.com\//.test(l.href));if(link){const a=U.el('a',complete?'Box score':'Gamecast');a.href=link.href;card.append(a);}cards.append(card);
+      const link=e.links?.find(l=>l.rel?.includes(complete?'boxscore':'live')&&/^https:\/\/(www\.)?espn\.com\//.test(l.href));if(link){const a=U.el('a',complete?'Box score':'Gamecast');a.href=link.href;card.append(a);}const pair=(competition.competitors||[]).map(teamFor);
+      if(pair.length===2&&pair.every(t=>t?.id!=null)&&String(pair[0].id)!==String(pair[1].id)){
+        const href='head-to-head.html?teams='+pair.map(t=>encodeURIComponent(t.id)).join(',')+'#comparison';
+        const compare=U.el('a','Compare teams','score-compare-link');compare.href=href;compare.setAttribute('aria-label','Compare teams: '+pair.map(t=>t.name).join(' and '));card.append(compare);
+        card.title='Double-click this card to compare both teams';
+        card.addEventListener('dblclick',event=>{if(event.target.closest('a,button,input,select,textarea,summary'))return;event.preventDefault();location.assign(href);});
+      }cards.append(card);
     }
     if(!visible.length)cards.append(U.el('p',busy?'Loading games…':failed&&!updated?'Scores unavailable. Try Refresh now.':events.length?'No games match these filters.':'No games returned for this date.'));
     status.textContent=(failed?'Live feed unavailable; displayed scores may be stale. ':'')+(updated?'Last checked '+updated.toLocaleTimeString('en-US',{timeZone:zone})+' ET. ':'')+visible.length+' games matching filters · ESPN feed · KenPom ranks from collected snapshot · '+(paused?'Updates paused.':'Updates every 90 seconds during games, otherwise every 5 minutes.');tick();

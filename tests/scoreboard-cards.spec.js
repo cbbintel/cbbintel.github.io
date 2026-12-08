@@ -28,3 +28,20 @@ test('date changes discard late responses and failed dates show unavailable tota
  await page.locator('#score-date').fill('2026-12-08');await expect(page.locator('#live-scoreboard')).toContainText('Scores unavailable');await expect(page.locator('.score-total strong').first()).toHaveText('—');
 });
 
+
+test('double-click game card compares its teams and ordinary links stay independent',async({page})=>{
+ const d=feed();await page.route('**/scoreboard?**',r=>r.fulfill({json:d}));
+ await page.goto('/scores.html');
+ const card=page.locator('[data-game-id="401926138"]');
+ const ids=d.events[0].competitions[0].competitors.map(c=>String(c.team.id));
+ const compare=card.locator('.score-compare-link');
+ await expect(compare).toHaveAttribute('href','head-to-head.html?teams='+ids.join(',')+'#comparison');
+ await card.locator('.score-card-heading').dblclick();
+ await expect(page).toHaveURL(url=>url.pathname.endsWith('/head-to-head.html')&&url.searchParams.get('teams')===ids.join(',')&&url.hash==='#comparison');
+ await expect(page.getByRole('tab',{name:'Side by side',exact:true})).toHaveAttribute('aria-selected','true');
+ await page.goto('/scores.html');
+ await card.locator('a[href="team.html?id=26#roster"]').click();
+ await expect(page.getByRole('tab',{name:'Roster',exact:true})).toHaveAttribute('aria-selected','true');
+ await page.goto('/scores.html');await compare.click();
+ await expect(page.getByRole('tab',{name:'Side by side',exact:true})).toHaveAttribute('aria-selected','true');
+});
