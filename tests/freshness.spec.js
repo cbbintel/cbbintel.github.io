@@ -8,9 +8,9 @@ test('ranking headers preserve dates, sorting and column controls',async({page})
   await header.getByRole('button').click();await expect(header).toHaveAttribute('aria-sort','ascending');
   await header.getByRole('button').click();await expect(header).toHaveAttribute('aria-sort','descending');
   await expect(header.locator('.rank-freshness')).toBeVisible();
-  await page.getByText('Columns',{exact:true}).click();
-  await page.getByLabel('NET',{exact:true}).uncheck();await expect(header).toBeHidden();
-  await page.getByLabel('NET',{exact:true}).check();await expect(header).toBeVisible();
+  await page.locator('#rankings-0').getByText('Columns',{exact:true}).click();
+  await page.locator('#rankings-0').getByLabel('NET',{exact:true}).uncheck();await expect(header).toBeHidden();
+  await page.locator('#rankings-0').getByLabel('NET',{exact:true}).check();await expect(header).toBeVisible();
   for(const width of [1440,390,320]){
     await page.setViewportSize({width,height:900});
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
