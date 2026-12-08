@@ -13,7 +13,8 @@ test('ranking headers preserve dates, sorting and column controls',async({page})
   await page.locator('#rankings-0').getByLabel('NET',{exact:true}).check();await expect(header).toBeVisible();
   for(const width of [1440,390,320]){
     await page.setViewportSize({width,height:900});
-    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+    const layout=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.right>innerWidth&&!e.closest('.cbb-table-scroll,.rank-scroll');}).map(e=>({tag:e.tagName,id:e.id,cls:e.className,right:e.getBoundingClientRect().right})).slice(0,20)}));
+    expect(layout.scroll,JSON.stringify(layout)).toBeLessThanOrEqual(width);
   }
 });
 test('failed checks retain old as-of time and show a visible warning',async({page})=>{
