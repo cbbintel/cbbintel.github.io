@@ -7,10 +7,10 @@ root=Path(__file__).resolve().parents[1]
 data=read_js(root/'ranking-data.js','CBB_RANKINGS')
 now=dt.datetime.now(dt.timezone.utc)
 lines=['## Ranking source freshness','','| Source | Data as of / snapshot | Last checked | Status |','|---|---|---|---|']
-for key,label in [('kp','KenPom'),('bt','Torvik'),('bpi','BPI'),('em','EvanMiya'),('massey','Massey Power'),('massey_rat','Massey Rating'),('net','NET'),('ap','AP'),('coaches','Coaches')]:
+for key,label in [('kp','KenPom'),('bt','Torvik'),('bpi','BPI'),('em','EvanMiya'),('cbbd_adj','CBBD Adj. Efficiency'),('cbbd_srs','CBBD SRS'),('net','NET'),('ap','AP'),('coaches','Coaches')]:
     item=data.get('sources',{}).get(key,{})
     stamp=item.get('dataAsOf') or data.get('dates',{}).get(key)
-    status='Manual snapshot' if key.startswith('massey') else item.get('status','Not checked')
+    status=item.get('status','Not checked')
     if stamp:
         date=dt.datetime.fromisoformat(stamp.replace('Z','+00:00'))
         if date.tzinfo is None:date=date.replace(tzinfo=dt.timezone.utc)
@@ -20,3 +20,4 @@ for key,label in [('kp','KenPom'),('bt','Torvik'),('bpi','BPI'),('em','EvanMiya'
 print('\n'.join(lines))
 if os.environ.get('GITHUB_STEP_SUMMARY'):
     with open(os.environ['GITHUB_STEP_SUMMARY'],'a',encoding='utf-8') as file:file.write('\n'.join(lines)+'\n')
+
