@@ -15,7 +15,7 @@
     const age=stamp?(now-Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(stamp)?stamp+'T00:00:00Z':stamp))/3600000:NaN;
     const stale=Number.isFinite(age)&&age>(weekly?192:48);
     const missing=window.CBBRanks.coverage(key)===0;
-    const status=missing?'Unavailable':stale?'Stale':source.status==='error'?'Check failed':manual?'Manual':asof?'Current':'Date unverified';
+    const status=missing?'Unavailable':stale?'Stale':source.status==='error'?'Check failed':manual?'Manual':asof?'Current':'';
     return {status,warning:missing||stale||source.status==='error',asof,legacy,source,manual,
       dateLine:asof?'As of '+format(asof):legacy?'Snapshot '+format(legacy):'As of unavailable',
       checkedLine:manual?'Manual import':source.lastChecked?'Checked '+format(source.lastChecked):'Not checked yet'};
@@ -25,7 +25,7 @@
     const d=info(key),node=document.createElement('span');
     node.className='rank-freshness'+(d.warning?' rank-freshness-warning':'');
     node.title=(d.asof?'Source publication / data-through date. ':'Source publication time is not verified. ')+d.checkedLine+(d.source.error?' · '+d.source.error:'');
-    for(const text of [d.dateLine,d.status]){const line=document.createElement('span');line.textContent=text;node.append(line);}
+    for(const text of [d.dateLine,d.status].filter(Boolean)){const line=document.createElement('span');line.textContent=text;node.append(line);}
     return node.outerHTML;
   }
   function details(){
@@ -42,3 +42,4 @@
   }
   window.CBBFreshness={info,header,details};
 })();
+

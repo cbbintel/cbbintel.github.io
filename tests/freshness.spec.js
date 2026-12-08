@@ -5,6 +5,8 @@ test('ranking headers preserve dates, sorting and column controls',async({page})
   await expect(page.locator('#head .rank-freshness')).toHaveCount(9);
   const header=page.locator('#head th').filter({has:page.getByRole('button',{name:'Sort by NET',exact:true})});
   await expect(header.locator('.rank-freshness')).toBeVisible();
+  await expect(header.getByRole('link',{name:'NET',exact:true})).toHaveAttribute('href','https://www.ncaa.com/rankings/basketball-men/d1/ncaa-mens-basketball-net-rankings');
+  await expect(page.locator('#head')).not.toContainText('Date unverified');
   await header.getByRole('button').click();await expect(header).toHaveAttribute('aria-sort','ascending');
   await header.getByRole('button').click();await expect(header).toHaveAttribute('aria-sort','descending');
   await expect(header.locator('.rank-freshness')).toBeVisible();
@@ -27,3 +29,4 @@ test('failed checks retain old as-of time and show a visible warning',async({pag
   await page.getByText('Composite weights & source details',{exact:true}).click();
   await expect(page.locator('#source-health')).toContainText('Checked Dec 8');
 });
+
