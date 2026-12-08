@@ -9,3 +9,8 @@
 .source-health-row>span:first-child{font-weight:700}
 .table-tools{flex-wrap:wrap}
 .table-tools .column-choices{right:0;max-width:calc(100vw - 32px);box-sizing:border-box}
+.rank-title{display:flex;align-items:center;gap:3px}
+.rank-title a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.rank-scroll thead th .rank-title button{display:inline-block;width:auto;min-width:24px;padding:2px;border:0;background:transparent}
+.rank-freshness>span:first-child{font-weight:400}
+
