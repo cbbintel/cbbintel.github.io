@@ -11,7 +11,11 @@ def main():
    if (ROOT/name).exists():shutil.copy2(ROOT/name,stage/name)
   raw=(stage/'schedule-data.js').read_text(encoding='utf-8-sig');data=json.loads(raw[raw.index('=')+1:].strip().rstrip(';'))
   season=data['meta']['season'];(stage/'schedule-data.json').write_text(json.dumps(data),encoding='utf-8')
-  subprocess.run([sys.executable,'collect.py','--season',str(season)],cwd=stage,check=True)
+  core=subprocess.run([sys.executable,'collect.py','--season',str(season)],cwd=stage)
+  if core.returncode:
+   print('WARNING: schedule collection failed; prior validated schedule retained',flush=True)
+   shutil.copy2(ROOT/'schedule-data.js',stage/'schedule-data.js')
+   (stage/'schedule-data.json').write_text(json.dumps(data),encoding='utf-8')
   # Existing BPI importer validates all pages, season and date; failed sources keep original dates.
   result=subprocess.run([sys.executable,'sync_rankings.py'],cwd=stage)
   if result.returncode:print('WARNING: ESPN rank refresh failed; source dates retained',flush=True)
@@ -23,7 +27,7 @@ def main():
   if ranks.get('season')!=season:ranks={'season':season,'teams':{},'dates':{}}
   if result.returncode:
    for key in ('bpi','ap','coaches'):record(ranks,key,error='ESPN import failed; previous snapshot retained')
-  if not schedule['meta'].get('rankStatus','').startswith('KenPom retrieved this run'):
+  if core.returncode or not schedule['meta'].get('rankStatus','').startswith('KenPom retrieved this run'):
    record(ranks,'kp',error='KenPom cached or manual snapshot')
   else:record(ranks,'kp',asof=schedule['meta'].get('kenpomAsOf'))
   for key,loader in [('bt',sources.torvik),('em',sources.evanmiya),('net',sources.net)]:
@@ -46,9 +50,11 @@ def main():
     record(ranks,key,error=e)
     print(key+': retained prior dated source: '+str(e),flush=True)
   target.write_text('window.CBB_RANKINGS='+json.dumps(ranks)+';',encoding='utf-8')
-  subprocess.run([sys.executable,'profiles.py','--season',str(season)],cwd=stage,check=True)
-  subprocess.run([sys.executable,'player_stats.py','--root',str(stage)],cwd=stage,check=True)
-  subprocess.run([sys.executable,'venues.py'],cwd=stage,check=True)
+  for args,output in [(['profiles.py','--season',str(season)],'team-profiles.js'),(['player_stats.py','--root',str(stage)],'player-data.js'),(['venues.py'],'venue-data.js')]:
+   supplement=subprocess.run([sys.executable,*args],cwd=stage)
+   if supplement.returncode:
+    print('WARNING: '+output+' refresh failed; prior snapshot retained',flush=True)
+    if (ROOT/output).exists():shutil.copy2(ROOT/output,stage/output)
   for name in ['schedule-data.js','ranking-data.js','team-profiles.js','player-data.js','venue-data.js']:shutil.copy2(stage/name,ROOT/name)
 if __name__=='__main__':
  main()

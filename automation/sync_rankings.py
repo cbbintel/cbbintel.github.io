@@ -68,6 +68,8 @@ def run(snapshot=None):
             dates[key]=date
         record(old,key,asof=pages[0]['lastUpdated'] if key=='bpi' else None)
         print(f"{key}: {len(ranks)} teams; ESPN snapshot {date}")
+    for key in ('ap','coaches'):
+        if key not in incoming:record(old,key,error='Incomplete or inconsistent poll; prior data retained')
     tmp=target.with_suffix('.espn.tmp')
     old.update(season=season,teams=teams,dates=dates)
     tmp.write_text('window.CBB_RANKINGS='+json.dumps(old)+';',encoding='utf-8')

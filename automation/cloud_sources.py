@@ -105,6 +105,27 @@ _SCHOOL_NAMES = {
     'CSUN':'Cal State Northridge', 'Southeast Missouri':'Southeast Missouri State',
     'LSU New Orleans':'New Orleans',
     'Seattle U':'Seattle', 'App State':'Appalachian State', 'UAlbany':'Albany',
+    # Official NCAA NET school abbreviations (not fuzzy matches).
+    'A&M-Corpus Christi':'Texas A&M Corpus Christi', 'Alcorn':'Alcorn State',
+    'Ark.-Pine Bluff':'Arkansas-Pine Bluff', 'Army West Point':'Army',
+    'Central Ark.':'Central Arkansas', 'Central Conn. St.':'Central Connecticut',
+    'Central Mich.':'Central Michigan', 'Col. of Charleston':'College of Charleston',
+    'Eastern Ill.':'Eastern Illinois', 'Eastern Ky.':'Eastern Kentucky',
+    'Eastern Mich.':'Eastern Michigan', 'Eastern Wash.':'Eastern Washington',
+    'FDU':'Fairleigh Dickinson', 'Fla. Atlantic':'Florida Atlantic',
+    'Lamar University':'Lamar', 'LMU':'Loyola Marymount',
+    'Middle Tenn.':'Middle Tennessee', 'Mississippi Val.':'Mississippi Valley State',
+    'N.C. A&T':'North Carolina A&T', 'N.C. Central':'North Carolina Central',
+    'NIU':'Northern Illinois', 'North Ala.':'North Alabama',
+    'Northern Ariz.':'Northern Arizona', 'Northern Colo.':'Northern Colorado',
+    'Northern Ky.':'Northern Kentucky', 'SFA':'Stephen F. Austin',
+    'South Fla.':'South Florida', 'Southeast Mo. St.':'Southeast Missouri State',
+    'Southeastern La.':'Southeastern Louisiana', 'Southern Ill.':'Southern Illinois',
+    'Southern Ind.':'Southern Indiana', 'Southern U.':'Southern',
+    'UIW':'Incarnate Word', 'ULM':'Louisiana-Monroe', 'UNCW':'UNC Wilmington',
+    'UNI':'Northern Iowa', 'West Ga.':'West Georgia',
+    'Western Caro.':'Western Carolina', 'Western Ill.':'Western Illinois',
+    'Western Ky.':'Western Kentucky', 'Western Mich.':'Western Michigan',
 }
 for _alias, _canonical in _SCHOOL_NAMES.items():
     ALIAS[norm(_alias)] = norm(_canonical)
