@@ -15,6 +15,9 @@ def parse(rows, season, kind):
         if row.get('season') != season:
             raise ValueError('Wrong CBBD season')
         name = row.get('team')
+        if name == 'Miami' and row.get('conference') == 'ACC': name = 'Miami FL'
+        if name == 'New Orleans': name = 'LSU New Orleans'
+        if name in ('St. Thomas (Minnesota)', 'St. Thomas Minnesota'): name = 'St. Thomas'
         if not isinstance(name, str) or not name or name in names:
             raise ValueError('Missing or duplicate CBBD team')
         names.add(name)
@@ -64,3 +67,4 @@ if __name__ == '__main__':
     collect(ranks,read(root/'schedule-data.js'))
     if any(ranks.get('sources',{}).get(k,{}).get('status')!='ok' for k in ENDPOINTS):
         raise SystemExit(1)
+
