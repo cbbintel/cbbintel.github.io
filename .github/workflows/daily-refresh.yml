@@ -66,6 +66,7 @@ jobs:
         run: |
           mkdir _site
           cp *.html *.js *.css _site/
+          python automation/version_assets.py _site
           if [ -f .nojekyll ]; then cp .nojekyll _site/; fi
       - uses: actions/upload-pages-artifact@v3
         with:
