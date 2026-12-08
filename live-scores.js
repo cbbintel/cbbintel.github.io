@@ -47,9 +47,9 @@
       const link=e.links?.find(l=>l.rel?.includes(complete?'boxscore':'live')&&/^https:\/\/(www\.)?espn\.com\//.test(l.href));if(link){const a=U.el('a',complete?'Box score':'Gamecast');a.href=link.href;card.append(a);}cards.append(card);
     }
     if(!visible.length)cards.append(U.el('p',busy?'Loading games…':failed&&!updated?'Scores unavailable. Try Refresh now.':events.length?'No games match these filters.':'No games returned for this date.'));
-    status.textContent=(failed?'Live feed unavailable; displayed scores may be stale. ':'')+(updated?'Last checked '+updated.toLocaleTimeString('en-US',{timeZone:zone})+' ET. ':'')+visible.length+' games matching filters · ESPN feed · KenPom ranks from collected snapshot · '+(paused?'Updates paused.':'Updates every 30 seconds during games, otherwise every 5 minutes.');tick();
+    status.textContent=(failed?'Live feed unavailable; displayed scores may be stale. ':'')+(updated?'Last checked '+updated.toLocaleTimeString('en-US',{timeZone:zone})+' ET. ':'')+visible.length+' games matching filters · ESPN feed · KenPom ranks from collected snapshot · '+(paused?'Updates paused.':'Updates every 90 seconds during games, otherwise every 5 minutes.');tick();
   }
-  function schedule(){clearTimeout(timer);nextAt=null;if(!paused&&!document.hidden){const delay=events.some(e=>state(e)==='live')?30000:300000;nextAt=Date.now()+delay;timer=setTimeout(load,delay);}tick();}
+  function schedule(){clearTimeout(timer);nextAt=null;if(!paused&&!document.hidden){const delay=events.some(e=>state(e)==='live')?90000:300000;nextAt=Date.now()+delay;timer=setTimeout(load,delay);}tick();}
   async function load(){
     clearTimeout(timer);nextAt=null;if(document.hidden){tick();return;}controller?.abort();controller=new AbortController();const own=++generation;busy=true;refresh.disabled=true;tick();
     try{const response=await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/scoreboard?groups=50&limit=500&dates='+date.value.replaceAll('-',''),{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])});if(!response.ok)throw Error('Feed failed');const data=await response.json();if(!Array.isArray(data.events))throw Error('Invalid feed');if(own!==generation)return;events=data.events;updated=new Date();failed=false;}
@@ -61,3 +61,4 @@
   document.addEventListener('visibilitychange',()=>{clearTimeout(timer);nextAt=null;if(!document.hidden&&!paused)load();else tick();});
   date.value=dayOf(new Date());date.dispatchEvent(new Event('input',{bubbles:true}));setInterval(tick,1000);
 })();
+

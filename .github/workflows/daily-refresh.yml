@@ -1,7 +1,13 @@
 name: Refresh basketball data and publish
 on:
   schedule:
-    - cron: '30 11 * * *'
+    # Paired UTC slots preserve 1am, 9am and 3pm America/New_York year-round.
+    - cron: '0 5 * * *'
+    - cron: '0 6 * * *'
+    - cron: '0 13 * * *'
+    - cron: '0 14 * * *'
+    - cron: '0 19 * * *'
+    - cron: '0 20 * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -11,7 +17,25 @@ concurrency:
   group: cbb-pages
   cancel-in-progress: false
 jobs:
+  window:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.window.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: window
+        env:
+          EVENT: ${{ github.event_name }}
+          CRON: ${{ github.event.schedule }}
+        run: |
+          if [ "$EVENT" = "schedule" ]; then
+            echo "run=$(python automation/refresh_window.py "$CRON")" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
   refresh:
+    needs: window
+    if: needs.window.outputs.run == 'true' 
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
@@ -27,6 +51,8 @@ jobs:
         env:
           CBBD_API_KEY: ${{ secrets.CBBD_API_KEY }}
         run: python automation/refresh.py
+      - name: Report source freshness
+        run: python automation/report_freshness.py
       - name: Save refreshed data
         run: |
           git config user.name "github-actions[bot]"
@@ -57,4 +83,5 @@ jobs:
       - name: Deploy refreshed website
         id: deployment
         uses: actions/deploy-pages@v4
+
 
