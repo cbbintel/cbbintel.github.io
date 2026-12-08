@@ -170,6 +170,12 @@ def html_table(url):
 
 
 def torvik():  # JSON feed behind barttorvik.com: [rank, team, conf, ...]
+    import os
+    if os.environ.get('CBD_API_KEY'):
+        from cbbdata_torvik import fetch
+        values,asof=fetch(YEAR)
+        SOURCE_DATES['bt']=asof
+        return values
     return {r[1]: (int(r[0]), r[2]) for r in get(f"https://barttorvik.com/{YEAR}_team_results.json").json()}
 
 
@@ -531,4 +537,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
