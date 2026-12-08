@@ -55,9 +55,13 @@ def main():
  ap=argparse.ArgumentParser();ap.add_argument('--season',type=int,default=2027);ap.add_argument('--workers',type=int,default=4);ap.add_argument('--audit-only',action='store_true');args=ap.parse_args();year=args.season
  print(f'CBB collector {VERSION} | {P}',flush=True)
  cache=P/'cache'/str(year);cache.mkdir(parents=True,exist_ok=True)
- kp=[];kp_note='';kp_path=cache/'kenpom.json'
+ kp=[];kp_note='';kp_asof=None;kp_path=cache/'kenpom.json'
  try:
-  parser=KP();parser.feed(get(f'https://kenpom.com/index.php?y={year}'));kp=parser.rows
+  page=get(f'https://kenpom.com/index.php?y={year}');parser=KP();parser.feed(page);kp=parser.rows
+  plain=re.sub('<[^>]+>',' ',page);plain=' '.join(plain.split())
+  stamp=re.search(r'(?:Data through games of|games played on)\s+(?:(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),?\s+)?([A-Za-z]+)\s+(\d{1,2})',plain,re.I)
+  if stamp:
+   month=datetime.datetime.strptime(stamp[1],'%B').month;kp_asof=datetime.date(year-1 if month>=7 else year,month,int(stamp[2])).isoformat()
   if len(kp)<350 or len({x[1] for x in kp})!=len(kp):raise ValueError('Incomplete KenPom table')
   atomic(kp_path,json.dumps({'asof':datetime.datetime.now().isoformat(),'rows':kp}));kp_note='KenPom retrieved this run'
  except Exception as e:
@@ -139,7 +143,8 @@ def main():
  print('Unmatched roster teams: 0; schedule rows with opponents outside matched roster:',len(missing_games),flush=True)
  if not data or len(loaded)!=len(teams) or fail:raise RuntimeError('Incomplete or cached schedule collection; existing dashboard preserved. Review collection-attempt.json.')
  teams.sort(key=lambda t:(t['rank'] is None,t['rank'] or 9999,t['name']))
- payload={'eventIds':{json.dumps([a['team'],a['date'],a['opponent']],separators=(',',':'),ensure_ascii=False):a['event_id'] for a in event_audit},'teams':teams,'data':data,'loaded':loaded,'state':states,'campus':campus,'cityCoords':coords,'meta':{'collectorVersion':VERSION,'season':year,'updated':datetime.datetime.now().astimezone().isoformat(),'rankStatus':kp_note,'identityAudit':report,'unrankedGameOpponents':missing_games,'opponentStatusCounts':{k:sum(g[10]==k for g in data) for k in sorted({g[10] for g in data})},'failures':fail,'ranked':sum(t['rank'] is not None for t in teams), 'shortSchedules':[t['name'] for t in teams if sum(g[0]==t['name'] for g in data)<25]}}
+ payload={'eventIds':{json.dumps([a['team'],a['date'],a['opponent']],separators=(',',':'),ensure_ascii=False):a['event_id'] for a in event_audit},'teams':teams,'data':data,'loaded':loaded,'state':states,'campus':campus,'cityCoords':coords,'meta':{'collectorVersion':VERSION,'season':year,'updated':datetime.datetime.now().astimezone().isoformat(),'rankStatus':kp_note,'kenpomAsOf':kp_asof,'identityAudit':report,'unrankedGameOpponents':missing_games,'opponentStatusCounts':{k:sum(g[10]==k for g in data) for k in sorted({g[10] for g in data})},'failures':fail,'ranked':sum(t['rank'] is not None for t in teams), 'shortSchedules':[t['name'] for t in teams if sum(g[0]==t['name'] for g in data)<25]}}
  atomic(P/'schedule-data.json',json.dumps(payload,ensure_ascii=False));atomic(P/'schedule-data.js','window.CBB_DATA='+json.dumps(payload,ensure_ascii=True).replace('<','\\u003c')+';')
  history=P/'history';history.mkdir(exist_ok=True);atomic(history/(datetime.date.today().isoformat()+'.json'),json.dumps(payload,ensure_ascii=False));print('Dashboard data updated. Failures:',len(fail))
 if __name__=='__main__':main()
+

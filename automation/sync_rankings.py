@@ -1,6 +1,7 @@
 import datetime, json, pathlib, urllib.request, urllib.parse, time, os, sys, re
 P=pathlib.Path(__file__).resolve().parent
 from sync_rankings_legacy import read_js, sync as legacy_sync
+from freshness import record
 BASE="https://site.web.api.espn.com/apis/fitt/v3/sports/basketball/mens-college-basketball/powerindex"
 def validate(pages, ids, season):
     if not pages: raise ValueError("No ESPN pages")
@@ -49,8 +50,6 @@ def fetch(season):
         if page>=20: raise ValueError("Unexpected page count")
         page+=1;time.sleep(1)
 def run(snapshot=None):
-    try: print(legacy_sync())
-    except Exception as e: print("Legacy sync warning:",e)
     schedule=json.loads((P/'schedule-data.json').read_text(encoding='utf-8-sig'))
     season=schedule['meta']['season'];ids={str(t['id']) for t in schedule['teams']}
     pages=json.loads(pathlib.Path(snapshot).read_text(encoding='utf-8-sig')) if snapshot else fetch(season)
@@ -61,12 +60,17 @@ def run(snapshot=None):
     teams=old.get('teams',{});dates=old.get('dates',{})
     for key,ranks in incoming.items():
         if dates.get(key,'')>date: print(key+": newer data retained");continue
+        prior={i:row.get(key) for i,row in teams.items() if row.get(key) is not None}
         for row in teams.values(): row.pop(key,None)
         for i,r in ranks.items(): teams.setdefault(i,{})[key]=r
-        dates[key]=date
+        # Polls are weekly: an unchanged poll is not a new publication.
+        if key=='bpi' or prior!=ranks or key not in dates:
+            dates[key]=date
+        record(old,key,asof=pages[0]['lastUpdated'] if key=='bpi' else None)
         print(f"{key}: {len(ranks)} teams; ESPN snapshot {date}")
     tmp=target.with_suffix('.espn.tmp')
-    tmp.write_text('window.CBB_RANKINGS='+json.dumps({'season':season,'teams':teams,'dates':dates})+';',encoding='utf-8')
+    old.update(season=season,teams=teams,dates=dates)
+    tmp.write_text('window.CBB_RANKINGS='+json.dumps(old)+';',encoding='utf-8')
     os.replace(tmp,target)
 if __name__=='__main__':
     try:
@@ -77,3 +81,4 @@ if __name__=='__main__':
         print(msg)
         with (P/'ranking-sync.log').open('a',encoding='utf-8') as f: f.write(datetime.datetime.now().isoformat()+' '+msg+'\n')
         sys.exit(1)
+

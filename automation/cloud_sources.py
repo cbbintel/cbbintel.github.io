@@ -28,7 +28,8 @@ SOURCE_URLS = {"KenPom": "https://kenpom.com/", "Torvik": f"https://barttorvik.c
                "NCAA NET": "https://www.ncaa.com/rankings/basketball-men/d1/ncaa-mens-basketball-net-rankings"}
 MANUAL_NAMES = {"ESPN BPI": "espn_bpi", "CJH Analytics": "cjh", "NCAA NET": "net"}
 SOURCE_METRICS = {}
-HEAD = {"User-Agent": "Mozilla/5.0 (personal dashboard, one request per day)"}
+SOURCE_DATES = {}
+HEAD = {"User-Agent": "Mozilla/5.0 (CBB Intel; scheduled basketball snapshots)"}
 TODAY = dt.date.today()
 YEAR = TODAY.year + (1 if TODAY.month >= 7 else 0)  # 2026-27 season = 2027
 ALIAS = {"uconn": "connecticut", "ole miss": "mississippi", "pitt": "pittsburgh",
@@ -190,7 +191,14 @@ def parse_evanmiya(page):
 
 
 def evanmiya():
-    return parse_evanmiya(get(SOURCE_URLS['EvanMiya']).text)
+    page = get(SOURCE_URLS['EvanMiya']).text
+    text = ' '.join(lhtml.fromstring(page).text_content().split())
+    stamp = re.search(r'Updated\s+([A-Za-z]+)\.?\s+(\d{1,2}),?\s+(\d{4}),?\s+(\d{1,2}:\d{2})\s*(AM|PM)\s*ET', text)
+    if stamp:
+        from zoneinfo import ZoneInfo
+        value = dt.datetime.strptime(' '.join(stamp.groups()), '%b %d %Y %I:%M %p')
+        SOURCE_DATES['em'] = value.replace(tzinfo=ZoneInfo('America/New_York')).isoformat()
+    return parse_evanmiya(page)
 
 
 def bpi():
@@ -218,6 +226,10 @@ def bpi():
 
 def net():
     page = get(SOURCE_URLS['NCAA NET']).text
+    return parse_net(page)
+
+
+def parse_net(page):
     # Never import last season's NET during the early-season release gap.
     stamp = re.search(r'(?:Through Games|Last Updated)[^0-9]{0,30}(\d{2})/(\d{2})/(\d{4})', page, re.I)
     if stamp:
@@ -228,14 +240,27 @@ def net():
         if not stamp: raise ValueError('NET publication date unverified')
         month = dt.datetime.strptime(stamp[1][:3], '%b').month
         published = dt.date(int(stamp[3]), month, int(stamp[2]))
-    if published < dt.date(YEAR - 1, 11, 1):
+    if not dt.date(YEAR - 1, 11, 1) <= published <= dt.date(YEAR, 5, 1):
         raise ValueError('NET not released for this season')
+    if published > dt.datetime.now(dt.timezone.utc).date():
+        raise ValueError('NET publication date is in the future')
     for frame in pd.read_html(StringIO(page)):
         frame.columns = [str(c[-1] if isinstance(c, tuple) else c).strip().lower() for c in frame.columns]
         if not {'rank','school'} <= set(frame.columns): continue
-        out = {str(row['school']): (int(row['rank']), row.get('conf')) for row in frame.to_dict('records')
-               if pd.notna(pd.to_numeric(row['rank'], errors='coerce'))}
-        if len(out) > 100: return out
+        out = {}
+        for row in frame.to_dict('records'):
+            rank = pd.to_numeric(row['rank'], errors='coerce')
+            if pd.isna(rank): continue
+            name = str(row['school']).strip()
+            if name in out or rank != int(rank) or rank < 1:
+                raise ValueError('NET duplicate school or invalid rank')
+            out[name] = (int(rank), row.get('conf'))
+        if len(out) > 100:
+            ordered = sorted(v[0] for v in out.values())
+            if any(v != i+1 and (i == 0 or v != ordered[i-1]) for i,v in enumerate(ordered)):
+                raise ValueError('NET ranks are truncated or invalid')
+            SOURCE_DATES['net'] = published.isoformat()
+            return out
     raise ValueError('NET rank/school table unavailable')
 
 
@@ -485,3 +510,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
