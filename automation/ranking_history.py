@@ -17,7 +17,7 @@ def collect(root):
     dates=dict(ranks.get('dates',{})); dates['kp']=schedule['meta'].get('rankDate')
     # Fixed default composite, distinct from a visitor's customized weights.
     def composite(values):
-        keys=[k for k in ['kp','bt','bpi','em','massey'] if values and all(isinstance(row.get(k),int) and row[k]>0 for row in values.values())]
+        keys=[k for k in ['kp','bt','bpi','em','cbbd_adj'] if values and all(isinstance(row.get(k),int) and row[k]>0 for row in values.values())]
         if len(keys)<2:return
         ordered=sorted((sum(row[k] for k in keys)/len(keys),ident) for ident,row in values.items())
         prior=None;rank=0
@@ -25,7 +25,6 @@ def collect(root):
             if prior!=average:rank=i+1
             values[ident]['composite']=rank;prior=average
     composite(teams)
-    for prior in snapshots:composite(prior['teams'])
     snapshot={'collectedAt':schedule['meta']['updated'],'sourceDates':dates,'teams':teams}
     if snapshots and snapshots[-1]['collectedAt']==snapshot['collectedAt']:snapshots[-1]=snapshot
     elif not snapshots or snapshots[-1]['teams']!=teams or snapshots[-1]['sourceDates']!=dates:
@@ -33,3 +32,4 @@ def collect(root):
     target.write_text('window.CBB_RANKING_HISTORY='+json.dumps(history,separators=(',',':'))+';',encoding='utf-8')
 
 if __name__=='__main__':collect(Path(__file__).resolve().parents[1])
+

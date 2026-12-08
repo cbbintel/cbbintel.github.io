@@ -52,10 +52,10 @@
   }else if(['index.html','rankings.html'].includes(page)){
     const sections=[...main.querySelectorAll(':scope>section')];sections[0].querySelector('h2')?.remove();
     drawer('Data & methodology',[document.getElementById('coverage'),document.getElementById('config')],sections[0]);
-    const disagreement=el('section');disagreement.id='ranking-disagreement';disagreement.append(el('h2','Ranking disagreement'),el('p','Spread = highest minus lowest available rank across KenPom, Torvik, BPI, EvanMiya and Massey Power. At least two sources required. This compares snapshots, not movement over time.','note'));
+    const disagreement=el('section');disagreement.id='ranking-disagreement';disagreement.append(el('h2','Ranking disagreement'),el('p','Spread = highest minus lowest available rank across KenPom, Torvik, BPI, EvanMiya and CBBD Adj. Efficiency. At least two sources required. This compares snapshots, not movement over time.','note'));
     const host=el('div',null,'scroll');disagreement.append(host);main.append(disagreement);
     const draw=()=>{
-      const R=window.CBBRanks;const rows=R.ts.filter(t=>t.name.toLowerCase().includes(document.getElementById('q').value.toLowerCase())&&(!document.getElementById('conf').value||t.conf===document.getElementById('conf').value)).map(t=>{const v=['kp','bt','bpi','em','massey'].map(k=>R.val(t,k)).filter(Number.isFinite);return {t,v,spread:v.length>=2?Math.max(...v)-Math.min(...v):null};}).sort((a,b)=>(b.spread??-1)-(a.spread??-1));
+      const R=window.CBBRanks;const rows=R.ts.filter(t=>t.name.toLowerCase().includes(document.getElementById('q').value.toLowerCase())&&(!document.getElementById('conf').value||t.conf===document.getElementById('conf').value)).map(t=>{const v=['kp','bt','bpi','em','cbbd_adj'].map(k=>R.val(t,k)).filter(Number.isFinite);return {t,v,spread:v.length>=2?Math.max(...v)-Math.min(...v):null};}).sort((a,b)=>(b.spread??-1)-(a.spread??-1));
       host.replaceChildren(window.CBBUI.table(['Team','Conference','Best','Worst','Spread','Sources'],rows.map(({t,v,spread})=>[window.CBBUI.teamLink(t),t.conf,spread===null?null:Math.min(...v),spread===null?null:Math.max(...v),spread,v.length]),{key:"ranking-disagreement",column:4,descending:true}));
     };draw();document.getElementById('q').addEventListener('input',draw);document.getElementById('conf').addEventListener('change',draw);
     contexts=workspace([['rankings','Rankings',[sections[1]]],['disagreement','Ranking disagreement',[disagreement]]],sections[1]);
@@ -78,4 +78,5 @@
     new MutationObserver(records=>{for(const r of records)for(const n of r.addedNodes)if(n.nodeType===1){if(n.matches('table'))enhance(n);n.querySelectorAll('table').forEach(enhance);}}).observe(main,{childList:true,subtree:true});
   }
 })();
+
 

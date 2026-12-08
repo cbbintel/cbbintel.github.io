@@ -49,6 +49,8 @@ def main():
    except Exception as e:
     record(ranks,key,error=e)
     print(key+': retained prior dated source: '+str(e),flush=True)
+  from cbbd_rankings import collect as collect_cbbd_ranks
+  collect_cbbd_ranks(ranks,schedule)
   target.write_text('window.CBB_RANKINGS='+json.dumps(ranks)+';',encoding='utf-8')
   for args,output in [(['profiles.py','--season',str(season)],'team-profiles.js'),(['player_stats.py','--root',str(stage)],'player-data.js'),(['venues.py'],'venue-data.js')]:
    supplement=subprocess.run([sys.executable,*args],cwd=stage)
@@ -71,4 +73,5 @@ if __name__=='__main__':
   from cbbd_supplements import collect as collect_supplements
   collect_supplements(ROOT)
  except Exception as error:print("CBBD supplements unavailable; retained prior snapshot:",type(error).__name__)
+
 

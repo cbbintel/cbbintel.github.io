@@ -15,7 +15,7 @@ test('all workspaces, responsive fit and accessibility',async({page})=>{
 });
 test('rankings weights, filters, disagreement and table preferences',async({page})=>{
   await page.goto('/index.html');await page.fill('#q','Duke');await expect(page.locator('#body tr')).toHaveCount(1);
-  const expected=await page.evaluate(()=>{const t=CBBRanks.ts.find(t=>t.name==='Duke'),r=['kp','bt','bpi','em','massey'].map(k=>CBBRanks.val(t,k)).filter(Number.isFinite);return Math.max(...r)-Math.min(...r);});
+  const expected=await page.evaluate(()=>{const t=CBBRanks.ts.find(t=>t.name==='Duke'),r=['kp','bt','bpi','em','cbbd_adj'].map(k=>CBBRanks.val(t,k)).filter(Number.isFinite);return Math.max(...r)-Math.min(...r);});
   await page.getByRole('tab',{name:'Ranking disagreement'}).click();await expect(page.locator('#ranking-disagreement tbody tr')).toHaveCount(1);await expect(page.locator('#ranking-disagreement tbody td').nth(4)).toHaveText(String(expected));
   await page.getByRole('tab',{name:'Rankings',exact:true}).click();await page.locator('.rank-scroll').evaluate(n=>n.scrollLeft=400);expect(await page.locator('#body tr td:nth-child(2)').evaluate(n=>Math.abs(n.getBoundingClientRect().left-n.closest('.scroll').getBoundingClientRect().left-88))).toBeLessThan(4);
   await page.locator('.rank-scroll').locator('..').getByText('Columns',{exact:true}).click();await page.getByLabel('Record',{exact:true}).uncheck();await expect(page.locator('#body td').nth(3)).toBeHidden();
@@ -35,3 +35,4 @@ test('schedule analytics respect filters and collected ranks',async({page})=>{
   await page.getByRole('tab',{name:'Venue analysis'}).click();await expect(page.locator('#analytics-venues tbody td').nth(2)).toHaveText(String(expected.games));
   await page.goto('/scores.html');const playedDate=await page.evaluate(()=>CBB_DATA.data.filter(g=>g[0]==='Duke'&&CBBAnalytics.completed(g)).map(g=>g[1]).sort().at(-1));await page.locator('#score-date').fill(playedDate);await expect(page.locator('#directory-results tbody tr').first().locator('.score-team-winner')).toHaveCount(1);await expect(page.locator('#directory-results tbody tr').first().locator('.score-team-loser')).toHaveCount(1);await page.fill('#directory-search','Duke');const names=await page.locator('#directory-results tbody tr').allTextContents();expect(names.every(s=>s.includes('Duke'))).toBeTruthy();
 });
+
