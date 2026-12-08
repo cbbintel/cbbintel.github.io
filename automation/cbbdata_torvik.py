@@ -46,6 +46,9 @@ def fetch(season):
             detail='website protection response'
         elif 'json' in content_type:
             detail='API JSON refusal'
+            for phrase in ('invalid api key','api key is invalid','expired','unauthorized','not authorized','subscription','rate limit','access denied','invalid key','missing api key','not found'):
+                if phrase in body:
+                    detail += ': '+phrase
         elif 'html' in content_type:
             detail='HTML refusal rather than API data'
         else:
