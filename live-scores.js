@@ -47,7 +47,7 @@
       const link=e.links?.find(l=>l.rel?.includes(complete?'boxscore':'live')&&/^https:\/\/(www\.)?espn\.com\//.test(l.href));if(link){const a=U.el('a',complete?'Box score':'Gamecast');a.href=link.href;card.append(a);}const pair=(competition.competitors||[]).map(teamFor);
       if(pair.length===2&&pair.every(t=>t?.id!=null)&&String(pair[0].id)!==String(pair[1].id)){
         const href='head-to-head.html?teams='+pair.map(t=>encodeURIComponent(t.id)).join(',')+'#comparison';
-        const compare=U.el('a','Compare teams','score-compare-link');compare.href=href;compare.setAttribute('aria-label','Compare '+pair.map(t=>t.name).join(' and '));card.append(compare);
+        const compare=U.el('a','Compare teams','score-compare-link');compare.href=href;compare.setAttribute('aria-label','Compare teams: '+pair.map(t=>t.name).join(' and '));card.append(compare);
         card.title='Double-click this card to compare both teams';
         card.addEventListener('dblclick',event=>{if(event.target.closest('a,button,input,select,textarea,summary'))return;event.preventDefault();location.assign(href);});
       }cards.append(card);
