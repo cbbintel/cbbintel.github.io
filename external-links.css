@@ -15,3 +15,5 @@
 @keyframes external-slide-in{from{transform:translateX(100%)}to{transform:translateX(0)}}
 @media(prefers-reduced-motion:reduce){.external-panel[open]{animation:none}}
 @media(max-width:600px){.external-panel{width:100vw;border-left:0}.external-panel-header{padding:10px;grid-template-columns:1fr}.external-panel-content{padding:10px}.external-panel-actions{grid-column:1/-1}.external-game-scores>div{padding:8px}.external-panel-header h2{font-size:17px}}
+
+.external-table-scroll thead button{background:transparent;border:0;color:#10243d;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap;padding:3px}.external-table-scroll thead button:focus-visible{outline:2px solid #087f72}.external-table-scroll .box-on-court :is(th,td){background:#e7f2ff}.box-court-dot{color:#005fcc;font-size:19px}.box-role{font-size:17px}.external-table-scroll tfoot :is(th,td){font-weight:700;background:#eaf0f7}
