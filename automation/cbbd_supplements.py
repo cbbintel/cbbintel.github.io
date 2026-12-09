@@ -27,14 +27,15 @@ def collect(root):
             for key,path,params in [('recruits','/recruiting/players',{'year':season}),('recruitingTeams','/recruiting/teams',{'year':season}),('draft','/draft/picks',{})]:
                 incoming[key]=fetch(path,params)
             data=incoming
-        history_fresh=data.get('rosterRecruitsUpdated') and data.get('rosterRecruitsSeason')==season and now-datetime.datetime.fromisoformat(data['rosterRecruitsUpdated'])<datetime.timedelta(days=7)
+        history_fresh=data.get('rosterRecruitsUpdated') and data.get('rosterRecruitsSeason')==season and data.get('recruitingHistory') is not None and now-datetime.datetime.fromisoformat(data['rosterRecruitsUpdated'])<datetime.timedelta(days=7)
         if not history_fresh:
             try:
                 # Omitting year requests historical recruiting; never mix upcoming commits into current rosters.
                 rows=fetch('/recruiting/players',{})
+                history=[r for r in rows if isinstance(r.get('year'),int) and r['year']<=season+1]
                 rows=[{k:r.get(k) for k in ('id','name','year','committedTo','ranking','stars')} for r in rows if isinstance(r.get('year'),int) and season-9<=r['year']<season]
                 if not rows:raise ValueError('No historical recruiting returned')
-                data.update(rosterRecruits=rows,rosterRecruitsUpdated=now.isoformat(),rosterRecruitsSeason=season)
+                data.update(recruitingHistory=history,recruitingHistoryUpdated=now.isoformat(),rosterRecruits=rows,rosterRecruitsUpdated=now.isoformat(),rosterRecruitsSeason=season)
                 print('Historical recruiting records:',len(rows))
             except Exception as error:
                 print('Historical recruiting unavailable; retained prior history:',type(error).__name__)

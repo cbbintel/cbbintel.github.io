@@ -57,7 +57,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add schedule-data.js ranking-data.js team-profiles.js player-data.js venue-data.js ranking-history.js pro-alumni.js cbbd-data.js
+          git add schedule-data.js ranking-data.js team-profiles.js player-data.js venue-data.js ranking-history.js pro-alumni.js cbbd-data.js rotation-data.js
           if ! git diff --cached --quiet; then
             git commit -m "Refresh basketball data"
             git push
