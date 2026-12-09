@@ -80,3 +80,8 @@ if __name__=='__main__':
   from rotations import collect as collect_rotations
   collect_rotations(ROOT, limit=3000)
  except Exception as error:print("Historical rotations unavailable; retained prior snapshot:",type(error).__name__)
+
+ try:
+  from roster_careers import collect as collect_careers
+  collect_careers(ROOT)
+ except Exception as error:print("Career history refresh unavailable; retained prior snapshot:",type(error).__name__)
