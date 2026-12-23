@@ -13,11 +13,19 @@
     };
   }
   function draft(game){
-    const odds=game.odds?.find(o=>/draftkings/i.test(o.provider?.displayName||o.provider?.name||''));
-    const match=odds?.details?.trim().match(/^(.+?)\s*[-−](\d+(?:\.\d+)?)$/);
-    if(!match||!Number(match[2]))return;
-    const team=game.competitors.find(c=>c.team.abbreviation===match[1]);
-    if(team)return {pick:String(team.team.id),line:Number(match[2])};
+    for(const o of game.odds||[]){
+      if(!/draft\s*kings/i.test([o.provider?.name,o.provider?.displayName].join(' ')))continue;
+      const match=String(o.details||'').trim().match(/^(.+?)\s*[-−](\d+(?:\.\d+)?)$/);
+      for(const c of game.competitors){
+        const side=c.homeAway, closing=o.pointSpread?.[side]?.close?.line;
+        if(closing!=null&&Number(String(closing).replace('−','-'))<0)
+          return {pick:String(c.team.id),line:Math.abs(Number(String(closing).replace('−','-')))};
+        if(match&&Number(match[2])&&[c.team.abbreviation,c.team.shortDisplayName,c.team.displayName].includes(match[1]))
+          return {pick:String(c.team.id),line:Number(match[2])};
+        if(!game.closingOnly&&o[side+'TeamOdds']?.favorite===true&&Number(o.spread))
+          return {pick:String(c.team.id),line:Math.abs(Number(o.spread))};
+      }
+    }
   }
   function analytics(game,p){
     const num=p?.homeTeam?.gameProjection;

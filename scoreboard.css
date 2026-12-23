@@ -91,3 +91,10 @@ body[data-directory=scores]>header:not(.cbb-appbar){display:none}
  #live-scoreboard .live-score-team{gap:3px}
  #live-scoreboard .score-team-name{font-size:13px}
 }
+
+.result-awards{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#live-scoreboard .result-awards .award{padding:2px 5px;border-radius:6px;background:#f1f6fb;line-height:1.3}
+#live-scoreboard .result-awards .osa{background:#def7ef;color:#006451}
+#live-scoreboard .result-awards .dk{background:#fff4ce}
+#live-scoreboard .result-awards .espn{letter-spacing:-1px;font:italic 900 15px Arial,sans-serif;color:#bc1325}
+.award-info{display:block;padding:6px;color:#134e46;background:#edf9f6}

@@ -87,15 +87,27 @@
       try{calculate??=OSA.model(CBB_DATA,window.CBB_PROFILES);p.osa=calculate(g)||p.osa}catch{}
       p.dk=OSA.draft(g)||p.dk;p.at=Date.now();cache.set(e.id,p);prefs.save(key,p);
     }
+    const archive=window.OSABook?.[e.id];
     if(state(e)==='final'){
+      const replay=!p.osa&&archive?.replay;
+      p.osa??=archive?.replay;
+      p.dk??=archive?.closing;
+      p.espn??=archive?.predictor;
+      const details=[];
+      const awards=U.el('div',null,'result-awards');header.append(awards);
       for(const [k,icon,name] of [['dk','👑','DraftKings'],['osa','🏀','OSA'],['espn','ESPN','ESPN Analytics']]){
-        const n=OSA.grade(g,p[k]);if(!n)continue;
-        const b=U.el('button',icon.repeat(n),'award '+k);
+        const n=OSA.grade(g,p[k]);
+        const label=k==='espn'?'ESPN':name;
+        if(!p[k]?.pick){details.push(label+' unavailable');continue}
+        if(!n){details.push(label+' missed');continue}
+        const b=U.el('button',icon.repeat(n)+(k==='osa'&&replay?'*':''),'award '+k);
         const winner=g.competitors.find(c=>String(c.team.id)===p[k].pick);
-        b.title=name+' · '+winner.team.displayName+(k==='espn'?' '+p[k].pct[p[k].pick].toFixed(1)+'%':' −'+p[k].line.toFixed(1))+' · '+(n===2?'Winner and cover':'Winner');
+        b.title=name+(k==='osa'&&replay?' replay from 8:16 AM ET':k==='dk'&&p.dk===archive?.closing?' closing line':'')+' · '+winner.team.displayName+(k==='espn'?' '+p[k].pct[p[k].pick].toFixed(1)+'%':' −'+p[k].line.toFixed(1))+' · '+(n===2?'Winner and cover':'Winner');
         b.setAttribute('aria-label',b.title);b.onclick=()=>{const info=card.querySelector('.award-info');if(info)info.remove();if(info?.textContent!==b.title)header.after(U.el('small',b.title,'award-info'))};
-        header.append(b);
+        awards.append(b);
       }
+      if(replay)details.unshift('* OSA replay · Dec 23, 8:16 AM ET data');
+      if(details.length)card.dataset.awardDetails=details.join(' · ');
     }
     if(state(e)==='live'&&!p.osa){
       try{p.osa=estimate(g,dayOf(new Date(e.date)));p.rebuilt=!!p.osa}catch{}
@@ -156,7 +168,7 @@
       }card.append(teams);
       if(p.rebuilt)card.append(U.el('small','OSA estimate · Prior games only. No saved pregame pick.','osa-note'));
       else if(state(e)==='live'&&!p.osa)card.append(U.el('small','OSA forecast unavailable · Insufficient team data','osa-note'));
-      if(state(e)==='final'&&!p.dk&&!p.osa&&!p.espn)card.append(U.el('small','No saved pregame picks','osa-note'));
+      if(card.dataset.awardDetails)card.append(U.el('small',card.dataset.awardDetails,'osa-note'));
       const venue=competition.venue;if(venue?.fullName){const location=[venue.address?.city,venue.address?.state||venue.address?.country].filter(Boolean).join(', ');card.append(U.el('p',venue.fullName+(location?' · '+location:''),'score-venue'));}
       if(state(e)==='upcoming')pregame(e,competition,p,card);
       const link=e.links?.find(l=>l.rel?.includes(complete?'boxscore':'live')&&/^https:\/\/(www\.)?espn\.com\//.test(l.href));if(link){const a=U.el('a',complete?'Box score':'Gamecast');a.href=link.href;card.append(a);}const pair=(competition.competitors||[]).map(teamFor);
