@@ -132,14 +132,136 @@
   function totals(rows){
     return statKeys.map((_,i)=>{const nums=rows.map(r=>r.numbers[i]).filter(x=>x!=null);return nums.length?Math.round(nums.reduce((a,b)=>a+b,0)):0});
   }
-  function gamecast(data,id){
+
+  const probabilities=d=>(d.winprobability||d.winProbability||[]).filter(p=>p.homeWinPercentage!=null&&p.homeWinPercentage>=0&&p.homeWinPercentage<=1);
+  const pct=n=>Number((100*n).toFixed(1))+'%';
+  function chance(d,teams){
+    const series=probabilities(d),p=series.at(-1);
+    if(!p||teams.length!==2)return;
+    const h=+p.homeWinPercentage,i=h>=.5?1:0,delta=(h-Number(series.at(-2)?.homeWinPercentage))*(i?1:-1);
+    const line=el('div','ESPN Win % · '+teams[i].team.abbreviation+' '+pct(i?h:1-h),'osa-chance');
+    if(delta)line.append(el('span',delta>0?' ▲':' ▼',delta>0?'osa-up':'osa-down'));
+    return line;
+  }
+  const chances=new Map(),tasks=[];
+  let active=0;
+  function drain(){
+    while(active<3&&tasks.length){
+      const [slot,id]=tasks.shift();
+      if(!slot.isConnected)continue;
+      active++;
+      fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/summary?event='+encodeURIComponent(id),{signal:AbortSignal.timeout(9000)})
+        .then(r=>r.json()).then(d=>{
+          const g=d.header?.competitions?.[0];
+          if(g?.status?.type?.state!=='in')return;
+          const line=chance(d,g.competitors.slice().sort((a,b)=>Number(a.homeAway==='home')-Number(b.homeAway==='home')));
+          if(line){chances.set(id,{at:Date.now(),line});slot.replaceChildren(line.cloneNode(true))}
+        }).catch(()=>{}).finally(()=>{active--;drain()});
+    }
+  }
+  window.osaLiveChance=(slot,id)=>{
+    const hit=chances.get(id);
+    if(hit&&Date.now()-hit.at<30000){slot.append(hit.line.cloneNode(true));return}
+    tasks.push([slot,id]);setTimeout(drain,0);
+  };
+  function comparison(root,list){
+    const stats=list.flatMap(t=>t.statistics||[]),names=[...new Set(stats.map(s=>s.name))],wins=[0,0];
+    let ties=0;
+    if(!names.length)return root.append(el('p','No team stats available yet.'));
+    const rows=names.map(n=>{
+      const label=stats.find(s=>s.name===n).label||n,values=list.map(t=>t.statistics?.find(s=>s.name===n)?.displayValue??'—');
+      const nums=values.map(v=>parseFloat(v)),pair=values.some(v=>/^\d+\s*-\s*\d+$/.test(v));
+      const lower=/turnover|foul/i.test(n)&&!/points|offturnover/i.test(n);
+      const duplicate=/^(teamTurnovers|totalTechnicalFouls)$/i.test(n)||(/^turnovers$/i.test(n)&&names.includes('totalTurnovers'));
+      const shot=/freeThrowPct|fieldGoalPct|threePointFieldGoalPct/i.test(n);
+      const missing=shot&&list.some(t=>t.statistics?.some(s=>s.name.toLowerCase().startsWith(n.replace(/Pct$/i,'').toLowerCase()+'s')&&/-\s*0$/.test(s.displayValue)));
+      if(values.length===2&&!pair&&!duplicate&&!missing&&nums.every(Number.isFinite)){
+        if(nums[0]===nums[1])ties++;
+        else{
+          const i=(nums[0]>nums[1])!==lower?0:1;
+          wins[i]++;
+          const mark=el('strong','✓ '+values[i],'osa-best');mark.dataset.sortValue=nums[i];values[i]=mark;
+        }
+      }
+      return [label,...values];
+    });
+    const i=Number(wins[1]>wins[0]);
+    if(list.length===2)root.append(el('div',(wins[0]===wins[1]?'Even':list[i].team.abbreviation+' leads')+' '+wins[i]+'–'+wins[1-i]+' · '+ties+' tied','osa-count'));
+    root.append(table('Team statistics',['Stat',...list.map(t=>t.team.abbreviation)],rows),el('small','✓ Category leader · Fewer turnovers and fouls win. Shooting splits and duplicate totals are excluded.'));
+  }
+  function gamecast(data,id,url){
     const game=data.header.competitions[0],status=game.status.type;
     const teams=[...game.competitors].sort((a,b)=>Number(a.homeAway==='home')-Number(b.homeAway==='home'));
     const groups=data.boxscore?.players||[],root=el('section',null,'osa-game');
-    const state=views.get(id)||{page:'Box Score',team:String(teams[0].team.id),sort:null,reverse:false};
+    const state=views.get(id)||{page:url.pathname.includes('/game/')?'Gamecast':'Box Score',team:String(teams[0].team.id),sort:null,reverse:false};
     views.set(id,state);
     const button=(label,fn,active=false)=>{const b=el('button',label);b.type='button';b.onclick=fn;b.setAttribute('aria-pressed',String(active));return b};
     const plays=(data.plays||[]).slice().sort((a,b)=>Number(a.sequenceNumber??a.id)-Number(b.sequenceNumber??b.id));
+
+    function analytics(){
+      const series=probabilities(data),map=new Map(series.map(p=>[String(p.playId),+p.homeWinPercentage]));
+      const labels=teams.map(t=>t.team.abbreviation);
+      let lead=0,changes=0,run=0,last=0,big=0,best=0,swing=0,prev,score=[0,0];
+      const pts=plays.map(p=>{
+        const period=Number(p.period?.number)||1,clock=p.clock?.displayValue||'0:00',parts=clock.split(':').map(Number);
+        const time=period<=2?period*1200:2400+(period-2)*300;
+        const x=time-(parts.length===2?parts[0]*60+parts[1]:parts[0]||0);
+        const s=[+(p.awayScore??score[0]),+(p.homeScore??score[1])],diff=s[0]-s[1],sign=Math.sign(diff);
+        if(sign&&lead&&sign!==lead)changes++;
+        if(sign)lead=sign;
+        if(Math.abs(diff)>Math.abs(big))big=diff;
+        const gain=s[0]-score[0]-(s[1]-score[1]);
+        if(gain){run=Math.sign(gain)===last?run+gain:gain;last=Math.sign(gain);if(Math.abs(run)>Math.abs(best))best=run}
+        score=s;
+        const h=map.get(String(p.id)),a=h==null?null:1-h;
+        if(a!=null){if(prev!=null&&Math.abs(a-prev)>Math.abs(swing))swing=a-prev;prev=a}
+        return {x,s,a,p,clock,period};
+      });
+      const available=pts.some(t=>t.a!=null),flow=state.flow??!available;
+      const box=el('section',null,'osa-trend'),tabs=el('div',null,'gc-nav');
+      box.append(el('h3','Probabilities & Game Flow'),tabs);
+      for(const [i,name] of ['Win Probability','Game Flow'].entries())tabs.append(button(name,()=>{state.flow=!!i;redraw()},flow===!!i));
+      root.append(box);
+      if(!pts.length||(!flow&&!available)){box.append(el('p',flow?'Waiting for plays.':'ESPN has not supplied play-by-play probabilities for this game.'));return}
+      const end=Math.max(2400,2400+300*(pts.at(-1).period-2)),max=flow?Math.max(80,Math.ceil(Math.max(...score)/20)*20):1;
+      const legend=el('div',null,'osa-legend'),canvas=el('canvas'),note=el('div',null,'osa-note'),back=button('‹',()=>show(index-1)),next=button('›',()=>show(index+1)),detail=el('div');
+      back.setAttribute('aria-label','Previous play');next.setAttribute('aria-label','Next play');
+      canvas.width=680;canvas.height=320;canvas.tabIndex=0;canvas.setAttribute('aria-label','Use left and right arrows to review plays');
+      note.append(back,detail,next);
+      box.append(legend,canvas,el('small','Drag to review plays · ESPN Analytics'),note);
+      const who=v=>v?labels[Number(v<0)]+' '+Math.abs(v):'—';
+      box.append(el('p','Largest lead '+who(big)+' · Best run '+who(best)+(best?'–0':'')+(swing?' · Biggest swing '+labels[Number(swing<0)]+' +'+(Math.abs(swing)*100).toFixed(1)+' pp':'')));
+      const ctx=canvas.getContext('2d'),X=t=>10+t.x/end*282,Y=v=>137-v/max*125;
+      ctx.scale(2,2);
+      let index=pts.findIndex(t=>state.review!=null&&String(t.p.id)===state.review);
+      function show(k){
+        index=Math.max(0,Math.min(k,pts.length-1));
+        const t=pts[index];state.review=index===pts.length-1?null:String(t.p.id);
+        back.disabled=!index;next.disabled=index===pts.length-1;
+        legend.replaceChildren(...labels.map((l,i)=>el('b',l+' '+(flow?t.s[i]:t.a==null?'—':pct(i?1-t.a:t.a)))));
+        if(flow)legend.append(el('span',changes+' lead changes'));
+        detail.replaceChildren(el('b',t.clock+' · '+(t.period<=2?'Half '+t.period:'OT '+(t.period-2))+' · '+labels[0]+' '+t.s.join('–')+' '+labels[1]),el('div',t.p.text||t.p.type?.text||'Play'));
+        if(t.a!=null)detail.append(el('strong',labels[0]+' '+pct(t.a)+' · '+labels[1]+' '+pct(1-t.a)));
+        ctx.clearRect(0,0,340,160);ctx.font='11px system-ui';ctx.fillStyle='#475569';
+        for(let i=0;i<=4;i++){const v=max*i/4;ctx.fillText(flow?v:pct(v),298,Y(v)+4);ctx.fillStyle='#dbe4ea';ctx.fillRect(10,Y(v),282,1);ctx.fillStyle='#475569'}
+        ctx.fillText('Tip',8,154);ctx.fillText('Half',X({x:1200})-10,154);ctx.fillText('Final',268,154);
+        ctx.fillRect(X(t),10,1,128);
+        for(let i=0;i<(flow?2:1);i++){
+          ctx.strokeStyle=ctx.fillStyle=i?'#be8200':'#103b71';ctx.lineWidth=2;ctx.beginPath();
+          let y=flow?137:null;if(flow)ctx.moveTo(10,y);
+          for(const q of pts){const v=flow?q.s[i]:q.a;if(v==null)continue;
+            if(flow)ctx.lineTo(X(q),y);
+            y=Y(v);ctx.lineTo(X(q),y)}
+          ctx.stroke();
+          if(flow||t.a!=null){ctx.beginPath();ctx.arc(X(t),Y(flow?t.s[i]:t.a),4,0,Math.PI*2);ctx.fill()}
+        }
+      }
+      const drag=e=>{const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*340/r.width;let k=0;pts.forEach((t,i)=>{if(Math.abs(X(t)-x)<=Math.abs(X(pts[k])-x))k=i});show(k)};
+      canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag(e)};
+      canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))drag(e)};
+      canvas.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();show(index+(e.key==='ArrowLeft'?-1:1))}};
+      show(index<0?pts.length-1:index);
+    }
     const redraw=()=>{
       const old=content.scrollTop;
       root.replaceChildren();
@@ -149,6 +271,17 @@
       const mid=el('div',null,'gc-time');
       mid.append(el('b',status.completed?'FINAL':status.state==='in'?'LIVE':'UPCOMING'),el('span',status.completed&&/^final$/i.test(status.shortDetail||status.detail)?'':status.shortDetail||status.detail));
       if(forecast&&teams.every(t=>forecast.scores[t.team.id]!=null))mid.append(el('small',(record.osa?'OSA forecast ':'OSA replay ')+teams.map(t=>forecast.scores[t.team.id]).join(' – ')));
+      if(status.state==='in'){
+        const line=chance(data,teams);
+        if(line){
+          mid.append(line);
+          const h=+probabilities(data).at(-1).homeWinPercentage;
+          const split=el('div',null,'osa-split'),bar=el('div');
+          bar.style.background='linear-gradient(to right,#153764 '+(100-h*100)+'%,#efb400 0)';
+          split.append(el('span',pct(1-h)),bar,el('span',pct(h)));
+          board._split=split;
+        }
+      }
       for(const [i,c] of teams.entries()){
         if(i===1)board.append(mid);
         const side=el('div',null,'gc-side'),logo=el('img');logo.alt='';
@@ -159,7 +292,7 @@
       }
       const nav=el('div',null,'gc-nav');
       for(const page of ['Gamecast','Box Score','Plays','Team Stats','Leaders'])nav.append(button(page,()=>{state.page=page;redraw();content.scrollTop=0},page===state.page));
-      root.append(board,nav);
+      root.append(board);if(board._split)root.append(board._split);root.append(nav);
       if(state.page==='Box Score'){
         const tabs=el('div',null,'gc-nav');
         for(const c of teams)tabs.append(button(c.team.location||c.team.shortDisplayName||c.team.abbreviation,()=>{state.team=String(c.team.id);redraw()},state.team===String(c.team.id)));
@@ -171,11 +304,9 @@
         full.ontoggle=()=>{if(full.isConnected)state.full=full.open;if(full.open&&full.children.length===1)full.append(renderGame(data))};
         root.append(full);
       }else if(state.page==='Leaders'){drawLeaders()}else if(state.page==='Team Stats'){
-        const list=data.boxscore?.teams||[];
-        const names=[...new Set(list.flatMap(t=>(t.statistics||[]).map(s=>s.name)))];
-        if(names.length)root.append(table('Team statistics',['Stat',...list.map(t=>t.team.abbreviation)],names.map(n=>[list.flatMap(t=>t.statistics||[]).find(s=>s.name===n)?.label||n,...list.map(t=>t.statistics?.find(s=>s.name===n)?.displayValue??'—')])));
-        else root.append(el('p','No team stats available yet.'));
+        comparison(root,teams.map(c=>data.boxscore?.teams?.find(t=>String(t.team.id)===String(c.team.id))).filter(Boolean));
       }else{
+        if(state.page==='Gamecast')analytics();
         if(state.page==='Gamecast')root.append(el('h3',game.venue?.fullName||data.gameInfo?.venue?.fullName||'Game details'),el('p','Latest plays'));
         if(!plays.length)root.append(el('p','No play-by-play available yet.'));
         for(const play of plays.slice(state.page==='Gamecast'?-6:0).reverse()){
@@ -299,7 +430,7 @@
     const note=el('p','Loading ESPN game details…');note.setAttribute('role','status');if(!content.querySelector('.osa-game'))content.replaceChildren(note);
     const directory=window.CBBUI?.loadPlayers?.().catch(()=>null);
     const metrics=window.PlayerMetrics?null:new Promise(resolve=>{const s=el('script');s.src='player-metrics.js';s.onload=()=>resolve(true);s.onerror=()=>resolve(false);document.head.append(s)});
-    try{const response=await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/summary?event='+id,{signal:AbortSignal.any([local.signal,AbortSignal.timeout(15000)])});if(!response.ok)throw Error('Feed unavailable');const data=await response.json();if(own!==generation||!panel.open)return;if(String(data.header?.id)!==id)throw Error('Unexpected game');const render=()=>{if(own!==generation||!panel.open)return;const pos=content.scrollTop||scroll;try{content.replaceChildren(gamecast(data,id))}catch(error){console.warn(error);content.replaceChildren(renderGame(data))}content.scrollTop=pos};
+    try{const response=await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/summary?event='+id,{signal:AbortSignal.any([local.signal,AbortSignal.timeout(15000)])});if(!response.ok)throw Error('Feed unavailable');const data=await response.json();if(own!==generation||!panel.open)return;if(String(data.header?.id)!==id)throw Error('Unexpected game');const render=()=>{if(own!==generation||!panel.open)return;const pos=content.scrollTop||scroll;try{content.replaceChildren(gamecast(data,id,url))}catch(error){console.warn(error);content.replaceChildren(renderGame(data))}content.scrollTop=pos};
       render();if(!window.CBB_PLAYERS||metrics)Promise.all([directory,metrics]).then(([v])=>{if(v)render()});if(data.header?.competitions?.[0]?.status?.type?.state==='in')refreshTimer=setTimeout(()=>{if(panel.open&&own===generation)loadGame(url);},30000);}
     catch{if(own===generation&&panel.open){note.textContent='ESPN game details could not be loaded. Try Refresh box score or Open original. Your OmniStats AI page is still here.';if(!content.querySelector('.osa-game'))content.replaceChildren(note);refreshTimer=setTimeout(()=>{if(panel.open&&own===generation)loadGame(url)},30000);}}
     finally{if(own===generation)refresh.disabled=false;}

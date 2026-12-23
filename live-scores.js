@@ -183,6 +183,10 @@
       if(state(e)==='live')header.append(U.el('b','LIVE','live-tag'));
       header.append(U.el('strong',state(e)==='upcoming'?(start||'Scheduled'):type(e).shortDetail||type(e).description||'Status unavailable'));
       const p=predictions(e,competition,card,header);card.dataset.phase=state(e);
+      if(state(e)==='live'){
+        const slot=U.el('div',null,'osa-slot');header.append(slot);
+        setTimeout(()=>window.osaLiveChance?.(slot,e.id),0);
+      }
       const channels=[...new Set((competition.broadcasts||[]).flatMap(b=>b.names||[]).concat((competition.geoBroadcasts||[]).map(b=>b.media?.shortName).filter(Boolean)))];if(channels.length)header.append(U.el('span',channels.join(' · ')));card.append(header);
       const teams=U.el('div',null,'score-card-teams');
       for(const c of [...(competition.competitors||[])].sort((a,b)=>(a.homeAway==='home'?1:0)-(b.homeAway==='home'?1:0))){

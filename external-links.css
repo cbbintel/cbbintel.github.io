@@ -116,3 +116,14 @@
 .gl-value{font-size:19px}
 .gc-slide .gc-who small{font-size:10px}
 }
+
+.osa-slot{flex:1;text-align:center;min-width:0}.osa-chance{font-size:clamp(10px,2.7vw,12px);font-weight:700;color:#17365a;line-height:1.35}.osa-up{color:#007246}.osa-down{color:#bb2639}
+.osa-split,.osa-note,.osa-legend{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.osa-split{max-width:470px;margin:0 auto 9px;padding:0 12px;font-size:12px;font-weight:700}.osa-split div{flex:1;height:7px;border-radius:8px}
+.osa-count,.osa-best,.osa-note{background:#ddf7ef;color:#075a47;border-radius:7px;padding:5px 8px;text-align:center}
+.osa-best{display:inline-block;white-space:nowrap}.osa-count{font-weight:800;margin:10px}
+.osa-trend{max-width:730px;margin:12px auto;padding:10px;border:1px solid #d6e1e7;border-radius:12px;background:white;text-align:center;font-size:13px}
+.osa-trend h3{text-align:left;margin:2px 0 10px}.osa-trend canvas{display:block;width:100%;touch-action:pan-y;cursor:crosshair}
+.osa-legend{margin:12px 0;font-size:12px}.osa-legend b:first-child{color:#103b71}.osa-legend b:nth-child(2){color:#946300}
+.osa-note{margin:8px 0;min-height:86px;line-height:1.5;color:#152b41}.osa-note button{font-size:26px;background:none;border:none;padding:6px;cursor:pointer}.osa-trend p{font-size:12px;font-weight:700}
+@media(max-width:500px){.score-card-heading:has(.osa-slot){flex-wrap:wrap;gap:4px}.osa-slot{min-width:108px}.osa-best{padding:3px 5px}}
