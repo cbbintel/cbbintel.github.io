@@ -77,3 +77,42 @@
 .osa-game .gc-grid td{font-size:15px}
 .gc-time,.gc-side{font-size:12px}
 }
+
+.gc-slide{overflow-x:auto;max-width:100%;overscroll-behavior-x:contain;scrollbar-color:#8296af #edf1f6;scrollbar-width:thin;--p:clamp(148px,45vw,215px);--s:60px}
+.osa-game .gc-slide .gc-grid{width:calc(var(--p) + 13 * var(--s));border-collapse:separate;border-spacing:0;table-layout:fixed}
+.osa-game .gc-slide .gc-grid tr>:first-child{position:sticky;left:0;z-index:2;width:var(--p);min-width:var(--p);box-shadow:3px 0 5px #15325020}
+.gc-slide .gc-who a,.gl-side a{font-weight:750;color:#0b203d;text-decoration:none}
+.gc-slide .gc-who a:hover,.gl-side a:hover{text-decoration:underline}
+.gc-slide td>small,.gl-side small{display:block;font-weight:500;font-size:11px;text-transform:none}
+.osa-game .gc-slide .gc-grid th{font-size:12px}
+.gc-grid td:not(:first-child){white-space:nowrap}
+.gc-slide .gc-grid td b{font-weight:600}
+.gc-slide .gc-grid td .gc-last,.gl-value .gc-last{background:var(--stat);color:white;border-radius:6px;padding:4px;min-width:28px;font-weight:800}
+.osa-game .gc-sort{gap:4px;padding:8px 5px}
+.osa-game .gc-sort button{white-space:nowrap}
+.osa-game .gc-sort button:nth-child(-n+3){flex:1.25}
+.osa-game .gc-nav:first-of-type{flex-wrap:nowrap}
+.gc-leaders{padding:8px 12px}
+.gc-leaders h3{text-align:center;font-size:20px;margin:8px}
+.gl-row{display:grid;grid-template-columns:1fr 26% 1fr;align-items:center;padding:10px 0;border-bottom:1px solid #d7e2ec}
+.gl-row>:last-child{text-align:right}
+.gl-row>b{text-align:center;font-size:14px}
+.gl-side{display:grid;gap:3px;font-size:14px}
+.gl-side a small{display:inline}
+.gl-side summary{font-size:12px;color:#006d5d;cursor:pointer}
+.gl-side details a{display:block}
+.gl-value{display:flex;align-items:center;gap:8px;font-size:23px}
+.gl-value img{width:42px;height:42px;object-fit:cover;border-radius:50%;background:#eef3f7}
+.gl-side:last-child .gl-value{flex-direction:row-reverse}
+@media(max-width:550px){
+.gc-slide{--s:48px}
+.osa-game .gc-slide .gc-grid th{font-size:10px}
+.osa-game .gc-slide .gc-grid td:not(:first-child){font-size:13px}
+.osa-game .gc-slide .gc-grid th button{padding-inline:0}
+.gc-slide .gc-grid td .gc-last{padding:4px 2px}
+.osa-game .gc-sort,.osa-game .gc-nav{font-size:clamp(10px,3vw,14px)}
+.gc-leaders{padding:5px 8px}
+.gl-side,.gl-row>b{font-size:12px}
+.gl-value{font-size:19px}
+.gc-slide .gc-who small{font-size:10px}
+}
