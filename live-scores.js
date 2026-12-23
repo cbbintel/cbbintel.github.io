@@ -80,9 +80,46 @@
     strip.style.background='linear-gradient(to right,'+color(x,'#097868')+' '+a.pct[x.team.id]+'%,'+color(y,'#142c49')+' 0)';
     slot.replaceChildren(label(x),strip,label(y),U.el('small','ESPN Analytics'));
   }
+  const expandedPicks=new Set();
+  function historyPanel(e,g,p,archive){
+    const panel=U.el('details',null,'pick-history');
+    panel.append(U.el('summary','Pregame picks'));
+    panel.open=expandedPicks.has(e.id);
+    panel.ontoggle=()=>{if(panel.isConnected)panel.open?expandedPicks.add(e.id):expandedPicks.delete(e.id)};
+    const teams=[...g.competitors].sort((a,b)=>Number(a.homeAway==='home')-Number(b.homeAway==='home'));
+    const abbr=c=>c.team.abbreviation||c.team.displayName;
+    for(const [k,label] of [['dk','DraftKings'],['osa','OSA'],['espn','ESPN Analytics']]){
+      const pick=p[k],team=teams.find(c=>String(c.team.id)===pick?.pick);
+      const row=U.el('div');row.append(U.el('strong',label));
+      let line='Unavailable';
+      if(pick){
+        const n=OSA.grade(g,pick);
+        const parts=[];
+        if(k==='osa')parts.push(teams.map(c=>abbr(c)+' '+pick.scores[c.team.id]).join(' – '));
+        if(k==='espn')parts.push(teams.map(c=>abbr(c)+' '+pick.pct[c.team.id].toFixed(1)+'%').join(' / '));
+        if(k!=='espn'&&team)parts.push(abbr(team)+' −'+pick.line.toFixed(1));
+        if(k==='dk'&&Number.isFinite(pick.total))parts.push('Total '+pick.total);
+        if(pick===archive?.replay||k==='osa'&&p.rebuilt)parts.push('Reconstructed estimate · excluded from accuracy');
+        else if(team){
+          if(pick===archive?.closing)parts.push('Closing line');
+          parts.push(n?'Winner correct':'Winner missed');
+          if(k!=='espn'){
+            const diff=Number(team.score)-Number(teams.find(c=>c!==team).score);
+            parts.push(diff===pick.line?'Push':n===2?'Covered':'Did not cover');
+          }
+        }else parts.push('No favorite');
+        line=parts.join(' · ');
+      }
+      row.append(U.el('span',line));panel.append(row);
+    }
+    if(p.at)panel.append(U.el('small','Last pregame snapshot · '+new Date(p.at).toLocaleString('en-US',{timeZone:zone})+' ET'));
+    return panel;
+  }
   function predictions(e,g,card,header){
     const key='osa-'+e.id,tip=Date.parse(e.date),saved=[window.OSABook?.[e.id],cache.get(e.id),prefs.read(key)].filter(p=>p?.at<tip).sort((a,b)=>a.at-b.at);
     const p=Object.assign({},...saved);
+    const official=window.OSABook?.[e.id];
+    if(official?.at<tip&&state(e)!=='upcoming')Object.assign(p,official);
     if(state(e)==='upcoming'&&Date.now()<tip){
       try{calculate??=OSA.model(CBB_DATA,window.CBB_PROFILES);p.osa=calculate(g)||p.osa}catch{}
       p.dk=OSA.draft(g)||p.dk;p.at=Date.now();cache.set(e.id,p);prefs.save(key,p);
@@ -179,7 +216,9 @@
         const compare=U.el('a','Compare teams','score-compare-link');compare.href=href;compare.setAttribute('aria-label','Compare teams: '+pair.map(t=>t.name).join(' and '));card.append(compare);
         card.title='Double-click this card to compare both teams';
         card.addEventListener('dblclick',event=>{if(event.target.closest('a,button,input,select,textarea,summary'))return;event.preventDefault();location.assign(href);});
-      }cards.append(card);
+      }
+      if(state(e)==='final')card.append(historyPanel(e,competition,p,window.OSABook?.[e.id]));
+      cards.append(card);
     }
     if(phaseFilter&&!cards.children.length)cards.append(U.el("p","No matching games. Select Games to see all."));else if(!cards.children.length)cards.append(U.el('p',busy?'Loading games…':failed&&!updated?'Scores unavailable. Try Refresh now.':events.length?'No games match these filters.':'No games returned for this date.'));
     status.textContent=(failed?'Live feed unavailable; displayed scores may be stale. ':'')+(updated?'Last checked '+updated.toLocaleTimeString('en-US',{timeZone:zone})+' ET. ':'')+visible.length+' games matching filters · ESPN feed · KenPom ranks from collected snapshot · '+(paused?'Updates paused.':'Updates every 90 seconds during games, otherwise every 5 minutes.');tick();

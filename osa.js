@@ -19,11 +19,11 @@
       for(const c of game.competitors){
         const side=c.homeAway, closing=o.pointSpread?.[side]?.close?.line;
         if(closing!=null&&Number(String(closing).replace('−','-'))<0)
-          return {pick:String(c.team.id),line:Math.abs(Number(String(closing).replace('−','-')))};
+          return {pick:String(c.team.id),total:Number.isFinite(o.overUnder)?o.overUnder:undefined,line:Math.abs(Number(String(closing).replace('−','-')))};
         if(match&&Number(match[2])&&[c.team.abbreviation,c.team.shortDisplayName,c.team.displayName].includes(match[1]))
-          return {pick:String(c.team.id),line:Number(match[2])};
+          return {pick:String(c.team.id),total:Number.isFinite(o.overUnder)?o.overUnder:undefined,line:Number(match[2])};
         if(!game.closingOnly&&o[side+'TeamOdds']?.favorite===true&&Number(o.spread))
-          return {pick:String(c.team.id),line:Math.abs(Number(o.spread))};
+          return {pick:String(c.team.id),total:Number.isFinite(o.overUnder)?o.overUnder:undefined,line:Math.abs(Number(o.spread))};
       }
     }
   }
