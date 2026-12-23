@@ -3,3 +3,60 @@
 @media(max-width:700px){.score-days{order:1;flex-basis:100%;width:100%}.score-days button{min-width:58px}.score-date-nav{gap:6px}.score-date-nav label{margin-left:auto}#live-scoreboard h3{font-size:15px}.score-totals{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .score-compare-link{display:inline-block;margin-left:14px;font-weight:600}
+
+#live-scoreboard{--teal:#007360;min-width:0}
+#live-scoreboard .directory-tools,.osa-modes,.osa-view,.osa-more,.osa-updates,.score-odds{display:flex;align-items:center;flex-wrap:wrap;gap:10px;min-width:0}
+#live-scoreboard .directory-tools{align-items:end;margin:8px 0}
+#live-scoreboard .directory-tools>label{flex:1;min-width:0}
+#live-scoreboard .directory-tools input:not([type=checkbox]),#live-scoreboard select{width:100%;min-width:0}
+.osa-more{align-items:end;flex:1}.osa-more label{min-width:0}
+.osa-updates{width:100%;font-size:12px}
+.osa-view{gap:0;flex-wrap:nowrap}
+#live-scoreboard button{cursor:pointer}
+#live-scoreboard .osa-view button[aria-pressed=true]{background:#09213c;color:white}
+#live-scoreboard #live-top25{appearance:none;display:inline-block;min-width:40px;width:40px;height:23px;min-height:23px;padding:0;border-radius:20px;border:0;background:radial-gradient(circle at 11px center,white 8px,transparent 9px),#8997a8;cursor:pointer}
+#live-scoreboard #live-top25:checked{background:radial-gradient(circle at 29px center,white 8px,transparent 9px),var(--teal)}
+#live-scoreboard .score-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));overflow:visible}
+#live-scoreboard .score-days button{min-width:0;padding:6px 0;justify-items:center}
+#live-scoreboard .score-totals{display:flex;gap:0;background:white;border:1px solid #ccd8e3;border-radius:8px}
+#live-scoreboard .score-total{flex:1;text-align:center;display:flex;flex-direction:column-reverse;align-items:center;padding:6px 1px;border:0}
+.score-total:nth-child(2) strong,.osa-points,.score-odds strong{color:var(--teal)}
+#live-scoreboard .live-score-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,425px),1fr))}
+#live-scoreboard .live-score-card{border:1px solid #c8d5e1;border-radius:9px}
+#live-scoreboard .live-score-team{grid-template-columns:26px minmax(0,1fr) auto auto;gap:6px}
+.live-score-team>strong{font-size:20px;text-align:center;position:relative;min-width:36px;font-variant-numeric:tabular-nums}
+.live-score-team>strong.osa-points{font-size:17px;width:70px}
+.live-score-team>strong small{position:absolute;bottom:100%;left:0;width:100%;font-size:10px;white-space:nowrap}
+.score-card-teams:has(.osa-points){padding-top:10px}
+.score-card-heading{justify-content:flex-start;align-items:center;gap:6px}
+.score-card-heading>span{margin-left:auto}
+[data-phase=live] .score-card-heading strong{color:#007448}
+#live-scoreboard .award{border:none;background:none;padding:1px;font-size:15px;min-height:24px}
+#live-scoreboard .award.espn{color:#bf1728;font-weight:900;font-style:italic}
+.osa-bar:not(:empty){display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:3px 8px;font-size:11px;font-weight:700}
+.osa-bar i{height:8px;border-radius:8px}.osa-bar small{grid-column:1/-1;text-align:center}
+.score-odds{justify-content:center;gap:4px 12px}
+#live-scoreboard[data-view=Compact] :is(.score-team-record,.score-team-links,.score-venue,.live-score-card>a){display:none}
+@media(min-width:701px){#live-scoreboard .directory-tools>button{display:none}}
+@media(max-width:700px){
+#live-scoreboard{padding:8px}
+#live-scoreboard .osa-more:not(.open){display:none}
+.osa-more,.osa-modes{flex-basis:100%;justify-content:space-between}
+#live-scoreboard .directory-tools button{font-size:12px;padding:6px;min-height:34px}
+#live-scoreboard .score-date-nav{gap:4px}
+#live-scoreboard .score-date-nav button{padding:4px 7px}
+#live-scoreboard .score-date-nav input{max-width:120px}
+#live-scoreboard .score-days{gap:2px}
+#live-scoreboard .score-total span{font-size:10px}
+#live-scoreboard .live-score-card{padding:8px}
+.score-team-info{overflow-wrap:anywhere}
+}
+
+@media(max-width:760px){
+:root{--appbar:48px}
+body.cbb-shell .cbb-appbar{height:48px;align-content:center;padding-top:0}
+body.cbb-shell .cbb-sidebar{top:48px}
+#cbb-navigation .cbb-global{display:grid;height:auto;flex:none;order:0;overflow:visible;width:100%}
+#cbb-navigation .cbb-global a{padding:7px}
+}
+@media(max-width:370px){body.cbb-shell .cbb-appbar .cbb-brand{font-size:14px;gap:4px}.cbb-appbar .brand-version{display:none}}

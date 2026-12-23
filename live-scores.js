@@ -18,8 +18,92 @@
   const type=e=>e.status?.type||e.competitions?.[0]?.status?.type||{};
   const state=e=>{const t=type(e);if(/postpon|cancel|suspend|delay/i.test(t.name||''))return 'other';return t.completed?'final':t.state==='in'?'live':t.state==='pre'?'upcoming':'other';};
   const safeURL=s=>{try{const u=new URL(s);return u.protocol==='https:'?u.href:null;}catch{return null;}};
+  const nav=document.querySelector('.cbb-global'),side=document.querySelector('#cbb-navigation');
+  if(nav&&side){
+    const mobile=matchMedia('(max-width:760px)'),marker=document.createComment('scores navigation');
+    nav.before(marker);
+    const placeNav=()=>mobile.matches?side.prepend(nav):marker.after(nav);
+    mobile.addEventListener('change',placeNav);placeNav();
+  }
+  const prefs=CBBPreferences, settings=prefs.read('osa-view')||{};
+  top.checked=!!settings.top;fav.checked=!!settings.fav;source.value=settings.source||'espn';
+  top.setAttribute('role','switch');
+  const modes=U.el('div',null,'osa-modes'),filters=U.el('button','Filters'),more=U.el('div',null,'osa-more'),updates=U.el('div',null,'osa-updates');
+  const view=U.el('div',null,'osa-view');
+  for(const mode of ['Compact','Expanded']){
+    const b=U.el('button',mode);
+    b.onclick=()=>{section.dataset.view=mode;for(const n of view.children)n.setAttribute('aria-pressed',String(n===b));save()};
+    view.append(b);
+  }
+  function save(){prefs.save('osa-view',{mode:section.dataset.view,top:top.checked,fav:fav.checked,source:source.value})}
+  const initial=settings.mode||(matchMedia('(max-width:700px)').matches?'Compact':'Expanded');
+  view.children[initial==='Expanded'?1:0].click();
+  for(const n of [fav,top,source])n.addEventListener('change',save);
+  more.append(conf.closest('label'),sourceLabel,fav.closest('label'));
+  modes.append(top.closest('label'),view);updates.append(pause,refresh,countdown);
+  shared.append(filters);tools.append(more,modes,updates);
+  filters.setAttribute('aria-expanded','false');
+  filters.onclick=()=>filters.setAttribute('aria-expanded',String(more.classList.toggle('open')));
+  let sx;
+  days.addEventListener('touchstart',e=>sx=e.touches[0].clientX,{passive:true});
+  days.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>60)choose(shift(date.value,dx>0?-7:7))});
+  let calculate;
+  const cache=new Map(),pending=new Set(),queue=[];
+  let running=0;
+  function pump(){
+    while(running<3&&queue.length){
+      const [e,g,p,slot]=queue.shift();
+      if(!slot.isConnected){pending.delete(e.id);continue}
+      running++;
+      fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/summary?event='+encodeURIComponent(e.id),{signal:AbortSignal.timeout(8000)})
+        .then(r=>r.json()).then(d=>{
+          if(Date.now()>=Date.parse(e.date)||(d.header?.competitions?.[0]?.status?.type?.state||'pre')!=='pre')return;
+          const a=OSA.analytics(g,d.predictor);
+          if(a){p.espn=a;p.at=Date.now();prefs.save('osa-'+e.id,p);bar(slot,g,a)}
+        }).catch(()=>{}).finally(()=>{running--;pump()});
+    }
+  }
+  function bar(slot,g,a){
+    const [x,y]=[...g.competitors].sort((a,b)=>Number(a.homeAway==='home')-Number(b.homeAway==='home'));
+    if(!x||!y||a.pct[x.team.id]==null||a.pct[y.team.id]==null)return;
+    const label=c=>c.team.abbreviation+' '+a.pct[c.team.id].toFixed(1)+'%';
+    const strip=U.el('i'),color=(c,f)=>/^[a-f0-9]{6}$/i.test(c.team.color)?'#'+c.team.color:f;
+    strip.style.background='linear-gradient(to right,'+color(x,'#097868')+' '+a.pct[x.team.id]+'%,'+color(y,'#142c49')+' 0)';
+    slot.replaceChildren(label(x),strip,label(y),U.el('small','ESPN Analytics'));
+  }
+  function predictions(e,g,card,header){
+    const key='osa-'+e.id,tip=Date.parse(e.date),saved=[window.OSABook?.[e.id],cache.get(e.id),prefs.read(key)].filter(p=>p?.at<tip).sort((a,b)=>a.at-b.at);
+    const p=Object.assign({},...saved);
+    if(state(e)==='upcoming'&&Date.now()<tip){
+      try{calculate??=OSA.model(CBB_DATA,window.CBB_PROFILES);p.osa=calculate(g)||p.osa}catch{}
+      p.dk=OSA.draft(g)||p.dk;p.at=Date.now();cache.set(e.id,p);prefs.save(key,p);
+    }
+    if(state(e)==='final'){
+      for(const [k,icon,name] of [['dk','👑','DraftKings'],['osa','🏀','OSA'],['espn','ESPN','ESPN Analytics']]){
+        const n=OSA.grade(g,p[k]);if(!n)continue;
+        const b=U.el('button',icon.repeat(n),'award '+k);
+        const winner=g.competitors.find(c=>String(c.team.id)===p[k].pick);
+        b.title=name+' · '+winner.team.displayName+(k==='espn'?' '+p[k].pct[p[k].pick].toFixed(1)+'%':' −'+p[k].line.toFixed(1))+' · '+(n===2?'Winner and cover':'Winner');
+        b.setAttribute('aria-label',b.title);b.onclick=()=>{const info=card.querySelector('.award-info');if(info)info.remove();if(info?.textContent!==b.title)header.after(U.el('small',b.title,'award-info'))};
+        header.append(b);
+      }
+    }
+    return p;
+  }
+  function pregame(e,g,p,card){
+    const slot=U.el('div',null,'osa-bar');card.append(slot);
+    if(p.espn)bar(slot,g,p.espn);
+    else if(!pending.has(e.id)&&Date.now()<Date.parse(e.date)){pending.add(e.id);queue.push([e,g,p,slot]);queueMicrotask(pump)}
+    const o=g.odds?.find(o=>/draftkings/i.test(o.provider?.name||o.provider?.displayName))||g.odds?.[0];
+    const footer=U.el('div',null,'score-odds');
+    if(o?.details||Number.isFinite(o?.overUnder))footer.append(U.el('span',[o.provider?.displayName||o.provider?.name,o.details,Number.isFinite(o.overUnder)?'Total '+o.overUnder:null].filter(Boolean).join(' · ')));
+    const pick=g.competitors.find(c=>String(c.team.id)===p.osa?.pick);
+    if(pick)footer.append(U.el('strong','OSA '+pick.team.abbreviation+' −'+p.osa.line.toFixed(1)));
+    if(footer.children.length)card.append(footer);
+  }
+
   function tick(){clock.textContent='Today · '+new Date().toLocaleString('en-US',{timeZone:zone,dateStyle:'full',timeStyle:'medium'})+' ET';countdown.textContent=busy?'Refreshing…':paused?'Auto-refresh paused':document.hidden?'Updates paused while tab is hidden':nextAt?'Next refresh in '+Math.max(0,Math.ceil((nextAt-Date.now())/1000))+'s':'Refresh not scheduled';}
-  function dates(){days.replaceChildren();for(let i=-3;i<=3;i++){const value=shift(date.value,i),b=U.el('button');b.type='button';b.append(U.el('span',dateLabel(value,{weekday:'short'})),U.el('strong',dateLabel(value,{month:'short',day:'numeric'})));b.title=dateLabel(value,{weekday:'long',month:'long',day:'numeric',year:'numeric'});if(i===0)b.setAttribute('aria-current','date');b.onclick=()=>choose(value);days.append(b);}selected.textContent=dateLabel(date.value,{weekday:'long',month:'long',day:'numeric',year:'numeric'})+' · Eastern time';}
+  function dates(){days.replaceChildren();for(let i=-3;i<=3;i++){const value=shift(date.value,i),b=U.el('button');b.type='button';b.append(U.el('span',dateLabel(value,{weekday:'short'})),U.el('strong',dateLabel(value,{day:'numeric'})));b.title=dateLabel(value,{weekday:'long',month:'long',day:'numeric',year:'numeric'});if(i===0)b.setAttribute('aria-current','date');b.onclick=()=>choose(value);days.append(b);}selected.textContent=dateLabel(date.value,{weekday:'long',month:'long',day:'numeric',year:'numeric'})+' · Eastern time';}
   function choose(value){const restore=days.contains(document.activeElement);date.value=value;date.dispatchEvent(new Event('input',{bubbles:true}));if(restore)days.querySelector('[aria-current=date]')?.focus({preventScroll:true});}
   prev.onclick=()=>choose(shift(date.value,-1));next.onclick=()=>choose(shift(date.value,1));today.onclick=()=>choose(dayOf(new Date()));
   function draw(){
@@ -32,6 +116,7 @@
       const competition=e.competitions?.[0]||{},card=U.el('article',null,'live-score-card'),complete=type(e).completed,header=U.el('div',null,'score-card-heading');card.dataset.gameId=e.id;
       const start=Number.isFinite(Date.parse(e.date))?new Date(e.date).toLocaleTimeString('en-US',{timeZone:zone,hour:'numeric',minute:'2-digit'})+' ET':null;
       header.append(U.el('strong',state(e)==='upcoming'?(start||'Scheduled'):type(e).shortDetail||type(e).description||'Status unavailable'));
+      const p=predictions(e,competition,card,header);card.dataset.phase=state(e);
       const channels=[...new Set((competition.broadcasts||[]).flatMap(b=>b.names||[]).concat((competition.geoBroadcasts||[]).map(b=>b.media?.shortName).filter(Boolean)))];if(channels.length)header.append(U.el('span',channels.join(' · ')));card.append(header);
       const teams=U.el('div',null,'score-card-teams');
       for(const c of [...(competition.competitors||[])].sort((a,b)=>(a.homeAway==='home'?1:0)-(b.homeAway==='home'?1:0))){
@@ -40,10 +125,21 @@
         if(Number.isFinite(t?.rank)){const rank=U.el('span','#'+t.rank+' ','live-kenpom');rank.title='KenPom rank · collected snapshot';rank.setAttribute('aria-label','KenPom rank '+t.rank);name.prepend(rank);}info.append(name);
         const records=c.records||[],overall=records.find(r=>r.type==='total'||r.name==='overall'),place=competition.neutralSite?'Neutral':c.homeAway==='home'?'Home':c.homeAway==='away'?'Away':null,split=records.find(r=>r.type===(c.homeAway==='home'?'home':'road'));const facts=[];if(overall?.summary)facts.push(overall.summary+' overall');if(place)facts.push((!competition.neutralSite&&split?.summary?split.summary+' ':'')+place);if(c.curatedRank?.current>=1&&c.curatedRank.current<=25)facts.push('ESPN #'+c.curatedRank.current);if(facts.length)info.append(U.el('p',facts.join(' · '),'score-team-record'));
         if(t){const links=U.el('div',null,'score-team-links');for(const [label,tab] of [['Roster','roster'],['Stats','stats'],['Schedule','schedule']]){const a=U.el('a',label);a.href='team.html?id='+encodeURIComponent(t.id)+'#'+tab;a.setAttribute('aria-label',t.name+' '+label);links.append(a);}info.append(links);}
-        const outcome=complete&&typeof c.winner==='boolean'?(c.winner?'W':'L'):'';row.append(info,U.el('strong',(outcome?outcome+' ':'')+(state(e)==='upcoming'?'—':c.score??'—'),outcome==='W'?'result-win':outcome==='L'?'result-loss':''));teams.append(row);
+        const outcome=complete&&typeof c.winner==='boolean'?(c.winner?'W':'L'):'';row.append(info);
+        if(state(e)!=='upcoming'){
+          const actual=U.el('strong',(outcome?outcome+' ':'')+(c.score??'—'),outcome==='W'?'result-win':outcome==='L'?'result-loss':'');
+          if(state(e)==='live'&&!teams.children.length)actual.prepend(U.el('small','Live'));
+          row.append(actual);
+        }
+        if(['upcoming','live'].includes(state(e))&&p.osa?.scores?.[c.team.id]!=null){
+          const forecast=U.el('strong',String(p.osa.scores[c.team.id]),'osa-points');
+          if(!teams.children.length)forecast.prepend(U.el('small','OSA forecast'));
+          row.append(forecast);
+        }
+        teams.append(row);
       }card.append(teams);
       const venue=competition.venue;if(venue?.fullName){const location=[venue.address?.city,venue.address?.state||venue.address?.country].filter(Boolean).join(', ');card.append(U.el('p',venue.fullName+(location?' · '+location:''),'score-venue'));}
-      const odds=competition.odds?.[0];if(odds&&(odds.details||Number.isFinite(odds.overUnder))){card.append(U.el('p',[odds.details?'Spread: '+odds.details:null,Number.isFinite(odds.overUnder)?'Total: '+odds.overUnder:null,odds.provider?.displayName||odds.provider?.name].filter(Boolean).join(' · '),'score-odds'));}
+      if(state(e)==='upcoming')pregame(e,competition,p,card);
       const link=e.links?.find(l=>l.rel?.includes(complete?'boxscore':'live')&&/^https:\/\/(www\.)?espn\.com\//.test(l.href));if(link){const a=U.el('a',complete?'Box score':'Gamecast');a.href=link.href;card.append(a);}const pair=(competition.competitors||[]).map(teamFor);
       if(pair.length===2&&pair.every(t=>t?.id!=null)&&String(pair[0].id)!==String(pair[1].id)){
         const href='head-to-head.html?teams='+pair.map(t=>encodeURIComponent(t.id)).join(',')+'#comparison';
