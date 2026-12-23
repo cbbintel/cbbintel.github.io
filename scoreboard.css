@@ -98,3 +98,8 @@ body[data-directory=scores]>header:not(.cbb-appbar){display:none}
 #live-scoreboard .result-awards .dk{background:#fff4ce}
 #live-scoreboard .result-awards .espn{letter-spacing:-1px;font:italic 900 15px Arial,sans-serif;color:#bc1325}
 .award-info{display:block;padding:6px;color:#134e46;background:#edf9f6}
+
+#live-scoreboard .live-score-team>strong.osa-points{background:#e1f7f1;border-radius:5px;padding:3px 0}
+#live-scoreboard .live-score-team>strong:not(.osa-points){white-space:nowrap}
+#live-scoreboard .live-score-team>strong small{line-height:14px}
+@media(max-width:480px){#live-scoreboard .live-score-team>strong:not(.osa-points){font-size:17px}}

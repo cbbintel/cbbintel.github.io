@@ -109,7 +109,8 @@
       if(replay)details.unshift('* OSA replay · Dec 23, 8:16 AM ET data');
       if(details.length)card.dataset.awardDetails=details.join(' · ');
     }
-    if(state(e)==='live'&&!p.osa){
+    if(state(e)==='live'&&!p.osa&&archive?.replay){p.osa=archive.replay;p.rebuilt=true}
+    if(['live','final'].includes(state(e))&&!p.osa){
       try{p.osa=estimate(g,dayOf(new Date(e.date)));p.rebuilt=!!p.osa}catch{}
     }
     return p;
@@ -156,10 +157,10 @@
         const outcome=complete&&typeof c.winner==='boolean'?(c.winner?'W':'L'):'';row.append(info);
         if(state(e)!=='upcoming'){
           const actual=U.el('strong',(outcome?outcome+' ':'')+(c.score??'—'),outcome==='W'?'result-win':outcome==='L'?'result-loss':'');
-          if(state(e)==='live'&&!teams.children.length)actual.prepend(U.el('small','Live'));
+          if(['live','final'].includes(state(e))&&!teams.children.length)actual.prepend(U.el('small',complete?'Final':'Live'));
           row.append(actual);
         }
-        if(['upcoming','live'].includes(state(e))&&p.osa?.scores?.[c.team.id]!=null){
+        if(['upcoming','live','final'].includes(state(e))&&p.osa?.scores?.[c.team.id]!=null){
           const forecast=U.el('strong',String(p.osa.scores[c.team.id]),'osa-points');
           if(!teams.children.length)forecast.prepend(U.el('small',p.rebuilt?'OSA est.':'OSA forecast'));
           row.append(forecast);
@@ -167,13 +168,14 @@
         teams.append(row);
       }card.append(teams);
       if(p.rebuilt)card.append(U.el('small','OSA estimate · Prior games only. No saved pregame pick.','osa-note'));
-      else if(state(e)==='live'&&!p.osa)card.append(U.el('small','OSA forecast unavailable · Insufficient team data','osa-note'));
+      else if(['live','final','upcoming'].includes(state(e))&&!p.osa)card.append(U.el('small','OSA forecast unavailable · Insufficient team data','osa-note'));
       if(card.dataset.awardDetails)card.append(U.el('small',card.dataset.awardDetails,'osa-note'));
       const venue=competition.venue;if(venue?.fullName){const location=[venue.address?.city,venue.address?.state||venue.address?.country].filter(Boolean).join(', ');card.append(U.el('p',venue.fullName+(location?' · '+location:''),'score-venue'));}
       if(state(e)==='upcoming')pregame(e,competition,p,card);
       const link=e.links?.find(l=>l.rel?.includes(complete?'boxscore':'live')&&/^https:\/\/(www\.)?espn\.com\//.test(l.href));if(link){const a=U.el('a',complete?'Box score':'Gamecast');a.href=link.href;card.append(a);}const pair=(competition.competitors||[]).map(teamFor);
       if(pair.length===2&&pair.every(t=>t?.id!=null)&&String(pair[0].id)!==String(pair[1].id)){
-        const href='head-to-head.html?teams='+pair.map(t=>encodeURIComponent(t.id)).join(',')+'#comparison';
+        const home=competition.neutralSite?null:competition.competitors.find(c=>c.homeAway==='home');
+        const href='head-to-head.html?teams='+pair.map(t=>encodeURIComponent(t.id)).join(',')+(home?'&home='+encodeURIComponent(home.team.id):'')+'#comparison';
         const compare=U.el('a','Compare teams','score-compare-link');compare.href=href;compare.setAttribute('aria-label','Compare teams: '+pair.map(t=>t.name).join(' and '));card.append(compare);
         card.title='Double-click this card to compare both teams';
         card.addEventListener('dblclick',event=>{if(event.target.closest('a,button,input,select,textarea,summary'))return;event.preventDefault();location.assign(href);});
