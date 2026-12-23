@@ -209,7 +209,7 @@
       if(card.dataset.awardDetails)card.append(U.el('small',card.dataset.awardDetails,'osa-note'));
       const venue=competition.venue;if(venue?.fullName){const location=[venue.address?.city,venue.address?.state||venue.address?.country].filter(Boolean).join(', ');card.append(U.el('p',venue.fullName+(location?' · '+location:''),'score-venue'));}
       if(state(e)==='upcoming')pregame(e,competition,p,card);
-      const link=e.links?.find(l=>l.rel?.includes(complete?'boxscore':'live')&&/^https:\/\/(www\.)?espn\.com\//.test(l.href));if(link){const a=U.el('a',complete?'Box score':'Gamecast');a.href=link.href;card.append(a);}const pair=(competition.competitors||[]).map(teamFor);
+      const link=e.links?.find(l=>l.rel?.includes(complete?'boxscore':'live')&&/^https:\/\/(www\.)?espn\.com\//.test(l.href));if(link||/^\d+$/.test(String(e.id))){const a=U.el('a',complete?'Box score':'Gamecast','gc-open');a.href=link?.href||'https://www.espn.com/mens-college-basketball/game/_/gameId/'+e.id;card.append(a);}const pair=(competition.competitors||[]).map(teamFor);
       if(pair.length===2&&pair.every(t=>t?.id!=null)&&String(pair[0].id)!==String(pair[1].id)){
         const home=competition.neutralSite?null:competition.competitors.find(c=>c.homeAway==='home');
         const href='head-to-head.html?teams='+pair.map(t=>encodeURIComponent(t.id)).join(',')+(home?'&home='+encodeURIComponent(home.team.id):'')+'#comparison';

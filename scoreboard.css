@@ -108,3 +108,5 @@ body[data-directory=scores]>header:not(.cbb-appbar){display:none}
 .pick-history summary{cursor:pointer;font-weight:700;color:#006e63;padding:5px 0}
 .pick-history div{display:grid;gap:3px;padding:7px;background:#f4f8fb;border-bottom:1px solid white}
 .pick-history small{display:block;margin-top:4px}
+
+#live-scoreboard[data-view=Compact] .live-score-card>a.gc-open{display:inline-block;padding:6px 0;color:#006758;font-weight:700}
