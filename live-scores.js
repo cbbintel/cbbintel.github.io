@@ -25,6 +25,8 @@
     const placeNav=()=>mobile.matches?side.prepend(nav):marker.after(nav);
     mobile.addEventListener('change',placeNav);placeNav();
   }
+  title.textContent='Scores';
+  section.classList.add('osa-board');
   const prefs=CBBPreferences, settings=prefs.read('osa-view')||{};
   top.checked=!!settings.top;fav.checked=!!settings.fav;source.value=settings.source||'espn';
   top.setAttribute('role','switch');
@@ -41,13 +43,20 @@
   for(const n of [fav,top,source])n.addEventListener('change',save);
   more.append(conf.closest('label'),sourceLabel,fav.closest('label'));
   modes.append(top.closest('label'),view);updates.append(pause,refresh,countdown);
-  shared.append(filters);tools.append(more,modes,updates);
+  shared.append(filters,more);tools.append(modes,updates);section.insertBefore(selected,dateNav);section.append(status);
   filters.setAttribute('aria-expanded','false');
   filters.onclick=()=>filters.setAttribute('aria-expanded',String(more.classList.toggle('open')));
   let sx;
   days.addEventListener('touchstart',e=>sx=e.touches[0].clientX,{passive:true});
   days.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>60)choose(shift(date.value,dx>0?-7:7))});
-  let calculate;
+  let calculate,prior,priorDay,phaseFilter='';
+  function estimate(game,day){
+    if(day!==priorDay){
+      prior=OSA.model({...CBB_DATA,data:CBB_DATA.data.filter(row=>row[1]<day)},null);
+      priorDay=day;
+    }
+    return prior(game);
+  }
   const cache=new Map(),pending=new Set(),queue=[];
   let running=0;
   function pump(){
@@ -88,6 +97,9 @@
         header.append(b);
       }
     }
+    if(state(e)==='live'&&!p.osa){
+      try{p.osa=estimate(g,dayOf(new Date(e.date)));p.rebuilt=!!p.osa}catch{}
+    }
     return p;
   }
   function pregame(e,g,p,card){
@@ -102,19 +114,23 @@
     if(footer.children.length)card.append(footer);
   }
 
-  function tick(){clock.textContent='Today · '+new Date().toLocaleString('en-US',{timeZone:zone,dateStyle:'full',timeStyle:'medium'})+' ET';countdown.textContent=busy?'Refreshing…':paused?'Auto-refresh paused':document.hidden?'Updates paused while tab is hidden':nextAt?'Next refresh in '+Math.max(0,Math.ceil((nextAt-Date.now())/1000))+'s':'Refresh not scheduled';}
-  function dates(){days.replaceChildren();for(let i=-3;i<=3;i++){const value=shift(date.value,i),b=U.el('button');b.type='button';b.append(U.el('span',dateLabel(value,{weekday:'short'})),U.el('strong',dateLabel(value,{day:'numeric'})));b.title=dateLabel(value,{weekday:'long',month:'long',day:'numeric',year:'numeric'});if(i===0)b.setAttribute('aria-current','date');b.onclick=()=>choose(value);days.append(b);}selected.textContent=dateLabel(date.value,{weekday:'long',month:'long',day:'numeric',year:'numeric'})+' · Eastern time';}
+  function tick(){clock.textContent=updated?'Updated '+updated.toLocaleTimeString('en-US',{timeZone:zone})+' ET':'Checking scores…';countdown.textContent=busy?'Refreshing…':paused?'Auto-refresh paused':document.hidden?'Updates paused while tab is hidden':nextAt?'Refresh in '+Math.max(0,Math.ceil((nextAt-Date.now())/1000))+'s':'Refresh not scheduled';}
+  function dates(){days.replaceChildren();for(let i=-3;i<=3;i++){const value=shift(date.value,i),b=U.el('button');b.type='button';b.append(U.el('span',dateLabel(value,{weekday:'short'})),U.el('strong',dateLabel(value,{day:'numeric'})));b.title=dateLabel(value,{weekday:'long',month:'long',day:'numeric',year:'numeric'});if(i===0)b.setAttribute('aria-current','date');b.onclick=()=>choose(value);days.append(b);}selected.textContent=dateLabel(date.value,{weekday:'long',month:'short',day:'numeric',year:'numeric'})+' · ET';}
   function choose(value){const restore=days.contains(document.activeElement);date.value=value;date.dispatchEvent(new Event('input',{bubbles:true}));if(restore)days.querySelector('[aria-current=date]')?.focus({preventScroll:true});}
   prev.onclick=()=>choose(shift(date.value,-1));next.onclick=()=>choose(shift(date.value,1));today.onclick=()=>choose(dayOf(new Date()));
   function draw(){
     cards.replaceChildren();const favorites=new Set(CBBPreferences.read('cbb.favorites')||[]);
     const visible=events.filter(e=>{const competitors=e.competitions?.[0]?.competitors||[];return (!top.checked||competitors.some(c=>{const n=source.value==='kenpom'?teamFor(c)?.rank:c.curatedRank?.current;return Number.isFinite(n)&&n>=1&&n<=25;}))&&(!fav.checked||competitors.some(c=>favorites.has(String(c.team.id))))&&(!conf.value||competitors.some(c=>teamFor(c)?.conf===conf.value))&&competitors.some(c=>(c.team.displayName||'').toLowerCase().includes(search.value.toLowerCase()));});
     const counts={live:0,final:0,upcoming:0,other:0};visible.forEach(e=>counts[state(e)]++);totals.replaceChildren();
-    for(const [label,count] of [['Games',visible.length],['Live now',counts.live],['Final',counts.final],['Upcoming',counts.upcoming],...(counts.other?[['Delayed / other',counts.other]]:[])]){const box=U.el('div',null,'score-total');box.append(U.el('span',label),U.el('strong',updated?String(count):'—'));totals.append(box);}
+    for(const [label,count] of [['Games',visible.length],['Live now',counts.live],['Final',counts.final],['Upcoming',counts.upcoming],...(counts.other?[['Delayed / other',counts.other]]:[])]){const box=U.el('button',null,'score-total');
+      const phase=({'Live now':'live',Final:'final',Upcoming:'upcoming','Delayed / other':'other'})[label]||'';
+      box.setAttribute('aria-pressed',String(phaseFilter===phase));box.onclick=()=>{phaseFilter=phaseFilter===phase?'':phase;draw()};box.append(U.el('span',label),U.el('strong',updated?String(count):'—'));totals.append(box);}
     visible.sort((a,b)=>({live:0,upcoming:1,final:2,other:3}[state(a)]-{live:0,upcoming:1,final:2,other:3}[state(b)])||(a.date||'').localeCompare(b.date||''));
     for(const e of visible){
+      if(phaseFilter&&state(e)!==phaseFilter)continue;
       const competition=e.competitions?.[0]||{},card=U.el('article',null,'live-score-card'),complete=type(e).completed,header=U.el('div',null,'score-card-heading');card.dataset.gameId=e.id;
       const start=Number.isFinite(Date.parse(e.date))?new Date(e.date).toLocaleTimeString('en-US',{timeZone:zone,hour:'numeric',minute:'2-digit'})+' ET':null;
+      if(state(e)==='live')header.append(U.el('b','LIVE','live-tag'));
       header.append(U.el('strong',state(e)==='upcoming'?(start||'Scheduled'):type(e).shortDetail||type(e).description||'Status unavailable'));
       const p=predictions(e,competition,card,header);card.dataset.phase=state(e);
       const channels=[...new Set((competition.broadcasts||[]).flatMap(b=>b.names||[]).concat((competition.geoBroadcasts||[]).map(b=>b.media?.shortName).filter(Boolean)))];if(channels.length)header.append(U.el('span',channels.join(' · ')));card.append(header);
@@ -133,11 +149,14 @@
         }
         if(['upcoming','live'].includes(state(e))&&p.osa?.scores?.[c.team.id]!=null){
           const forecast=U.el('strong',String(p.osa.scores[c.team.id]),'osa-points');
-          if(!teams.children.length)forecast.prepend(U.el('small','OSA forecast'));
+          if(!teams.children.length)forecast.prepend(U.el('small',p.rebuilt?'OSA est.':'OSA forecast'));
           row.append(forecast);
         }
         teams.append(row);
       }card.append(teams);
+      if(p.rebuilt)card.append(U.el('small','OSA estimate · Prior games only. No saved pregame pick.','osa-note'));
+      else if(state(e)==='live'&&!p.osa)card.append(U.el('small','OSA forecast unavailable · Insufficient team data','osa-note'));
+      if(state(e)==='final'&&!p.dk&&!p.osa&&!p.espn)card.append(U.el('small','No saved pregame picks','osa-note'));
       const venue=competition.venue;if(venue?.fullName){const location=[venue.address?.city,venue.address?.state||venue.address?.country].filter(Boolean).join(', ');card.append(U.el('p',venue.fullName+(location?' · '+location:''),'score-venue'));}
       if(state(e)==='upcoming')pregame(e,competition,p,card);
       const link=e.links?.find(l=>l.rel?.includes(complete?'boxscore':'live')&&/^https:\/\/(www\.)?espn\.com\//.test(l.href));if(link){const a=U.el('a',complete?'Box score':'Gamecast');a.href=link.href;card.append(a);}const pair=(competition.competitors||[]).map(teamFor);
@@ -148,7 +167,7 @@
         card.addEventListener('dblclick',event=>{if(event.target.closest('a,button,input,select,textarea,summary'))return;event.preventDefault();location.assign(href);});
       }cards.append(card);
     }
-    if(!visible.length)cards.append(U.el('p',busy?'Loading games…':failed&&!updated?'Scores unavailable. Try Refresh now.':events.length?'No games match these filters.':'No games returned for this date.'));
+    if(phaseFilter&&!cards.children.length)cards.append(U.el("p","No matching games. Select Games to see all."));else if(!cards.children.length)cards.append(U.el('p',busy?'Loading games…':failed&&!updated?'Scores unavailable. Try Refresh now.':events.length?'No games match these filters.':'No games returned for this date.'));
     status.textContent=(failed?'Live feed unavailable; displayed scores may be stale. ':'')+(updated?'Last checked '+updated.toLocaleTimeString('en-US',{timeZone:zone})+' ET. ':'')+visible.length+' games matching filters · ESPN feed · KenPom ranks from collected snapshot · '+(paused?'Updates paused.':'Updates every 90 seconds during games, otherwise every 5 minutes.');tick();
   }
   function schedule(){clearTimeout(timer);nextAt=null;if(!paused&&!document.hidden){const delay=events.some(e=>state(e)==='live')?90000:300000;nextAt=Date.now()+delay;timer=setTimeout(load,delay);}tick();}
@@ -159,7 +178,7 @@
     finally{if(own===generation){busy=false;refresh.disabled=false;draw();schedule();}}
   }
   pause.onclick=()=>{paused=!paused;pause.textContent=paused?'Resume updates':'Pause updates';pause.setAttribute('aria-pressed',String(paused));clearTimeout(timer);nextAt=null;draw();if(!paused)load();};refresh.onclick=load;
-  [search,conf,top,fav,source].forEach(n=>n.addEventListener('input',draw));date.addEventListener('input',()=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(date.value)){choose(dayOf(new Date()));return;}events=[];updated=null;failed=false;dates();draw();load();});
+  [search,conf,top,fav,source].forEach(n=>n.addEventListener('input',draw));date.addEventListener('input',()=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(date.value)){choose(dayOf(new Date()));return;}phaseFilter="";events=[];updated=null;failed=false;dates();draw();load();});
   document.addEventListener('visibilitychange',()=>{clearTimeout(timer);nextAt=null;if(!document.hidden&&!paused)load();else tick();});
   date.value=dayOf(new Date());date.dispatchEvent(new Event('input',{bubbles:true}));setInterval(tick,1000);
 })();

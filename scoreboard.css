@@ -60,3 +60,34 @@ body.cbb-shell .cbb-sidebar{top:48px}
 #cbb-navigation .cbb-global a{padding:7px}
 }
 @media(max-width:370px){body.cbb-shell .cbb-appbar .cbb-brand{font-size:14px;gap:4px}.cbb-appbar .brand-version{display:none}}
+
+body[data-directory=scores]>header:not(.cbb-appbar){display:none}
+#live-scoreboard.osa-board{background:#fff;padding:12px;margin-top:0}
+#live-scoreboard h2,#live-scoreboard .score-clock{display:inline-block;margin:0 10px 6px 0}
+#live-scoreboard h2{font-size:24px}
+#live-scoreboard h3{font-size:15px;margin:5px 0 7px}
+#live-scoreboard .score-date-nav{margin-bottom:8px}
+#live-scoreboard .directory-tools{margin:6px 0;align-items:center;justify-content:space-between}
+#live-scoreboard .directory-tools:has(.osa-more){align-items:end}
+#live-scoreboard .osa-updates{width:auto;margin-left:auto}
+#live-scoreboard .osa-more{flex:0 1 auto}
+#live-scoreboard .osa-more label{flex:0 1 auto}
+#live-scoreboard .score-totals{margin:9px 0}
+#live-scoreboard button.score-total{background:white;box-shadow:none;cursor:pointer;color:#102440}
+#live-scoreboard button.score-total[aria-pressed=true]{background:#effaf8;box-shadow:inset 0 -3px #008876}
+#live-scoreboard .score-total strong{font-size:21px;line-height:1.15}
+#live-scoreboard .live-score-team{padding:9px 0}
+#live-scoreboard .live-score-team>strong.osa-points{color:#007360;font-size:18px;width:73px}
+.live-tag{background:#00783e;color:white;border-radius:4px;padding:2px 6px;font-size:11px}
+.osa-note{display:block;color:#476375;font-size:11px;margin:4px 0}
+#live-scoreboard .score-card-heading{padding-bottom:6px}
+#live-scoreboard .score-card-teams:has(.osa-points){padding-top:14px}
+@media(max-width:700px){
+ #live-scoreboard.osa-board{padding:7px}
+ #live-scoreboard .osa-more{flex-basis:100%}
+ #live-scoreboard .osa-updates{width:100%;gap:6px;font-size:11px}
+ #live-scoreboard .score-totals button{padding:6px 0;min-width:0}
+ #live-scoreboard .directory-tools .osa-updates button{padding:4px;font-size:11px}
+ #live-scoreboard .live-score-team{gap:3px}
+ #live-scoreboard .score-team-name{font-size:13px}
+}

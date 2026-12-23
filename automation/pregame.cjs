@@ -19,7 +19,7 @@ async function run(){
         const e=queue.shift(),game=e.competitions[0],old=book[e.id]||{};
         const summary=await get('summary?event='+encodeURIComponent(e.id)).catch(()=>null);
         if(Date.parse(e.date)<=Date.now()||(summary?.header?.competitions?.[0]?.status?.type?.state||'pre')!=='pre')continue;
-        book[e.id]={at:Date.now(),osa:forecast(game)||old.osa,dk:OSA.draft(game)||old.dk,espn:OSA.analytics(game,summary?.predictor)||old.espn};
+        book[e.id]={at:Date.now(),osa:forecast(game)||old.osa,dk:OSA.draft(game)||OSA.draft({...game,odds:summary?.pickcenter})||old.dk,espn:OSA.analytics(game,summary?.predictor)||old.espn};
       }
     }
     await Promise.all(Array.from({length:4},worker));
