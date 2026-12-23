@@ -172,7 +172,7 @@
       const label=stats.find(s=>s.name===n).label||n,values=list.map(t=>t.statistics?.find(s=>s.name===n)?.displayValue??'—');
       const nums=values.map(v=>parseFloat(v)),pair=values.some(v=>/^\d+\s*-\s*\d+$/.test(v));
       const lower=/turnover|foul/i.test(n)&&!/points|offturnover/i.test(n);
-      const duplicate=/^(teamTurnovers|totalTechnicalFouls)$/i.test(n)||(/^turnovers$/i.test(n)&&names.includes('totalTurnovers'));
+      const duplicate=/leadChanges/i.test(n)||/^(teamTurnovers|totalTechnicalFouls)$/i.test(n)||(/^turnovers$/i.test(n)&&names.includes('totalTurnovers'));
       const shot=/freeThrowPct|fieldGoalPct|threePointFieldGoalPct/i.test(n);
       const missing=shot&&list.some(t=>t.statistics?.some(s=>s.name.toLowerCase().startsWith(n.replace(/Pct$/i,'').toLowerCase()+'s')&&/-\s*0$/.test(s.displayValue)));
       if(values.length===2&&!pair&&!duplicate&&!missing&&nums.every(Number.isFinite)){
@@ -193,7 +193,7 @@
     const game=data.header.competitions[0],status=game.status.type;
     const teams=[...game.competitors].sort((a,b)=>Number(a.homeAway==='home')-Number(b.homeAway==='home'));
     const groups=data.boxscore?.players||[],root=el('section',null,'osa-game');
-    const state=views.get(id)||{page:url.pathname.includes('/game/')?'Gamecast':'Box Score',team:String(teams[0].team.id),sort:null,reverse:false};
+    const state=views.get(id)||{page:/\/game\/?$|\/game\//.test(url.pathname)?'Gamecast':'Box Score',team:String(teams[0].team.id),sort:null,reverse:false};
     views.set(id,state);
     const button=(label,fn,active=false)=>{const b=el('button',label);b.type='button';b.onclick=fn;b.setAttribute('aria-pressed',String(active));return b};
     const plays=(data.plays||[]).slice().sort((a,b)=>Number(a.sequenceNumber??a.id)-Number(b.sequenceNumber??b.id));
@@ -215,7 +215,7 @@
         score=s;
         const h=map.get(String(p.id)),a=h==null?null:1-h;
         if(a!=null){if(prev!=null&&Math.abs(a-prev)>Math.abs(swing))swing=a-prev;prev=a}
-        return {x,s,a,p,clock,period};
+        return {x,s,a:a??prev,carried:a==null&&prev!=null,p,clock,period};
       });
       const available=pts.some(t=>t.a!=null),flow=state.flow??!available;
       const box=el('section',null,'osa-trend'),tabs=el('div',null,'gc-nav');
@@ -239,9 +239,9 @@
         const t=pts[index];state.review=index===pts.length-1?null:String(t.p.id);
         back.disabled=!index;next.disabled=index===pts.length-1;
         legend.replaceChildren(...labels.map((l,i)=>el('b',l+' '+(flow?t.s[i]:t.a==null?'—':pct(i?1-t.a:t.a)))));
-        if(flow)legend.append(el('span',changes+' lead changes'));
+        if(flow)legend.append(el('span',changes+' lead change'+(changes===1?'':'s')));
         detail.replaceChildren(el('b',t.clock+' · '+(t.period<=2?'Half '+t.period:'OT '+(t.period-2))+' · '+labels[0]+' '+t.s.join('–')+' '+labels[1]),el('div',t.p.text||t.p.type?.text||'Play'));
-        if(t.a!=null)detail.append(el('strong',labels[0]+' '+pct(t.a)+' · '+labels[1]+' '+pct(1-t.a)));
+        if(t.a!=null)detail.append(el('strong',(t.carried?'Last reported · ':'')+labels[0]+' '+pct(t.a)+' · '+labels[1]+' '+pct(1-t.a)));
         ctx.clearRect(0,0,340,160);ctx.font='11px system-ui';ctx.fillStyle='#475569';
         for(let i=0;i<=4;i++){const v=max*i/4;ctx.fillText(flow?v:pct(v),298,Y(v)+4);ctx.fillStyle='#dbe4ea';ctx.fillRect(10,Y(v),282,1);ctx.fillStyle='#475569'}
         ctx.fillText('Tip',8,154);ctx.fillText('Half',X({x:1200})-10,154);ctx.fillText('Final',268,154);
