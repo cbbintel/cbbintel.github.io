@@ -76,6 +76,8 @@
     const find=s=>{const matches=rows.filter(r=>[r.name,r.short].some(n=>norm(n).length>3&&norm(s).includes(norm(n))));return matches.length===1?matches[0]:null};
     for(const play of plays||[]){
       const txt=play.text||'',parts=txt.split(/assist(?:ed)? by/i);
+      const trailing=txt.match(/\(([^()]+?)\s+assists?\s*\)/i);
+      if(trailing){parts[0]=txt.slice(0,trailing.index);parts[1]=trailing[1]}
       const first=rows.find(r=>r.id===String(play.participants?.[0]?.athlete?.id))||find(parts[0]);
       if(play.scoringPlay&&Number(play.scoreValue??1)>0){
         if(first)last[1]=first.id;
@@ -113,7 +115,7 @@
       let record=window.OSABook?.[id]||window.CBBPreferences?.read?.('osa-'+id);
       const forecast=record?.osa||record?.replay;
       const mid=el('div',null,'gc-time');
-      mid.append(el('b',status.completed?'FINAL':status.state==='in'?'LIVE':'UPCOMING'),el('span',status.shortDetail||status.detail));
+      mid.append(el('b',status.completed?'FINAL':status.state==='in'?'LIVE':'UPCOMING'),el('span',status.completed&&/^final$/i.test(status.shortDetail||status.detail)?'':status.shortDetail||status.detail));
       if(forecast&&teams.every(t=>forecast.scores[t.team.id]!=null))mid.append(el('small',(record.osa?'OSA forecast ':'OSA replay ')+teams.map(t=>forecast.scores[t.team.id]).join(' – ')));
       for(const [i,c] of teams.entries()){
         if(i===1)board.append(mid);
@@ -199,7 +201,7 @@
       }else sortedRows(rows,labels[field]?1:field,state.reverse).forEach(line);
       const aggregate=totals(rows),stat=group.statistics.find(x=>x.athletes?.length);
       const official=statKeys.map((k,i)=>{const v=stat.totals?.[(stat.labels||stat.names||[]).indexOf(k)];return i&&v!=null&&v!==''&&Number.isFinite(+v)?+v:aggregate[i]});
-      if(official.some((v,i)=>v!==aggregate[i]))sum('Team adjustment',[],false,official.map((v,i)=>v-aggregate[i]));
+      if(labels[field]&&official.some((v,i)=>v!==aggregate[i]))sum('Team adjustment',[],false,official.map((v,i)=>v-aggregate[i]));
       sum('Team total',rows,true,official);root.append(grid);
       if(Object.keys(latest).length)root.append(el('small','Highlighted totals show the latest scorer, rebounder and assister for this team.'));
       if(!available.court&&status.state==='in')root.append(el('small','Current five not confirmed by ESPN.'));
