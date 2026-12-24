@@ -58,4 +58,59 @@
   document.addEventListener('click',event=>{ if(mobile.matches&&!side.contains(event.target)&&!toggle.contains(event.target)){body.classList.remove('nav-mobile-open');update();} });
   mobile.addEventListener('change',update);
   update();
+
+  // GA4 is dormant until the OmniStats AI web stream is configured.
+  const measurementId = '';
+  if (/^G-[A-Z0-9]{6,}$/.test(measurementId) && location.origin === 'https://cbbintel.github.io'
+      && !navigator.globalPrivacyControl && navigator.doNotTrack !== '1') {
+    const key = 'osa.analytics.consent.v1';
+    let started = false;
+    function startAnalytics() {
+      if (started) return;
+      started = true;
+      window.dataLayer ||= [];
+      function gtag() { window.dataLayer.push(arguments); }
+      gtag('js', new Date());
+      gtag('config', measurementId, {
+        allow_google_signals: false,
+        allow_ad_personalization_signals: false,
+        page_location: location.origin + location.pathname,
+        page_referrer: document.referrer.split(/[?#]/)[0]
+      });
+      const tag = document.createElement('script');
+      tag.async = true;
+      tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + measurementId;
+      document.head.append(tag);
+    }
+    const settings = document.createElement('button');
+    settings.type = 'button';
+    settings.textContent = 'Analytics settings';
+    settings.style.cssText = 'color:inherit;background:transparent;border:0;text-decoration:underline;cursor:pointer;padding:10px';
+    side.append(settings);
+    const prompt = document.createElement('section');
+    prompt.setAttribute('aria-label', 'Analytics preferences');
+    prompt.style.cssText = 'position:fixed;bottom:16px;right:16px;z-index:9999;max-width:min(360px,calc(100vw - 32px));box-sizing:border-box;background:#10213b;color:white;padding:16px;border-radius:12px;box-shadow:0 3px 20px #0004;font:14px/1.5 system-ui';
+    prompt.innerHTML = 'Allow Google Analytics cookies to measure visits and see which basketball pages people use? You can change this in Analytics settings. <a style="color:#a5dafa" href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">How Google uses data</a><br>';
+    function choose(allowed) {
+      save(key, allowed);
+      prompt.hidden = true;
+      if (allowed) startAnalytics();
+      else if (started) {
+        window['ga-disable-' + measurementId] = true;
+        location.reload();
+      }
+    }
+    for (const allowed of [true, false]) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = allowed ? 'Allow' : 'Decline';
+      button.style.cssText = 'margin:12px 8px 0 0;padding:8px 16px;border:0;border-radius:6px;background:white;color:#10213b;cursor:pointer';
+      button.onclick = () => choose(allowed);
+      prompt.append(button);
+    }
+    settings.onclick = () => { prompt.hidden = false; prompt.querySelector('button').focus(); };
+    prompt.hidden = typeof read(key) === 'boolean';
+    body.append(prompt);
+    if (read(key) === true) startAnalytics();
+  }
 })();
